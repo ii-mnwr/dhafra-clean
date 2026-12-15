@@ -8,7 +8,7 @@ import type { Checkout, Pin } from "@/lib/store";
 // Tal Moreeb dune, Liwa
 const MOREEB: [number, number] = [54.258, 22.987];
 
-export function CrewMap({ pins, checkouts, onSelect }: { pins: Pin[]; checkouts: Checkout[]; onSelect?: (id: string) => void }) {
+export function CrewMap({ pins, checkouts, onSelect, failText }: { pins: Pin[]; checkouts: Checkout[]; onSelect?: (id: string) => void; failText: string }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const fitted = useRef(false);
@@ -87,7 +87,7 @@ export function CrewMap({ pins, checkouts, onSelect }: { pins: Pin[]; checkouts:
       const { pins, checkouts } = data.current;
       (m.getSource("pins") as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
-        features: pins.map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lng, p.lat] }, properties: { id: p.id, status: p.status } })),
+        features: pins.filter((p) => p.lat != null && p.lng != null).map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lng!, p.lat!] }, properties: { id: p.id, status: p.status } })),
       });
       const latest = new Map<string, Checkout>();
       for (const c of checkouts) if (c.lat != null && !latest.has(c.plot)) latest.set(c.plot, c);
@@ -95,9 +95,10 @@ export function CrewMap({ pins, checkouts, onSelect }: { pins: Pin[]; checkouts:
         type: "FeatureCollection",
         features: [...latest.values()].filter((c) => c.clean).map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: [c.lng!, c.lat!] }, properties: { plot: c.plot } })),
       });
-      if (!fitted.current && pins.length) {
+      const located = pins.filter((p) => p.lat != null && p.lng != null);
+      if (!fitted.current && located.length) {
         const b = new maplibregl.LngLatBounds();
-        pins.forEach((p) => b.extend([p.lng, p.lat]));
+        located.forEach((p) => b.extend([p.lng!, p.lat!]));
         m.fitBounds(b, { padding: 60, maxZoom: 15, duration: 0 });
         fitted.current = true;
       }
@@ -108,7 +109,7 @@ export function CrewMap({ pins, checkouts, onSelect }: { pins: Pin[]; checkouts:
   if (failed)
     return (
       <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 24, textAlign: "center" }} className="muted">
-        This device cannot draw the map. Use the list and its location links. · لا يمكن عرض الخريطة على هذا الجهاز. استخدم القائمة وروابط المواقع.
+        {failText}
       </div>
     );
   return <div ref={box} style={{ position: "absolute", inset: 0 }} />;

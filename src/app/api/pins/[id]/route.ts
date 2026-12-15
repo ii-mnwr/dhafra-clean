@@ -1,6 +1,8 @@
 import { crewOk, deletePin, getPin, savePin } from "@/lib/store";
 
-export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
+type Ctx = { params: Promise<{ id: string }> };
+
+export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const b = await req.json().catch(() => null);
   if (!crewOk(req.headers.get("x-crew-code"))) return Response.json({ error: "crew" }, { status: 401 });
@@ -9,12 +11,18 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const status = b?.status === "open" ? "open" : "cleared";
   const next = { ...pin, status, clearedAt: status === "cleared" ? Date.now() : undefined } as typeof pin;
   await savePin(next);
-  return Response.json({ pin: next });
+  const { token: _t, ...out } = next;
+  return Response.json({ pin: out });
 }
 
-export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+// Crews can remove any pin. The person who sent a pin can take it back within 30 minutes.
+export async function DELETE(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
-  if (!crewOk(req.headers.get("x-crew-code"))) return Response.json({ error: "crew" }, { status: 401 });
+  const pin = await getPin(id);
+  if (!pin) return Response.json({ error: "missing" }, { status: 404 });
+  const crew = crewOk(req.headers.get("x-crew-code"));
+  const own = !!pin.token && req.headers.get("x-undo-token") === pin.token && Date.now() - pin.t < 30 * 60 * 1000;
+  if (!crew && !own) return Response.json({ error: "crew" }, { status: 401 });
   await deletePin(id);
   return Response.json({ ok: true });
 }

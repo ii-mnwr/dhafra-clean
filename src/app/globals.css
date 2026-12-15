@@ -149,3 +149,6 @@ input.in, textarea.in {
   .weave { animation: none; }
   .btn, .opt { transition: none; }
 }
+
+.seg .opt[aria-pressed="true"]:not(.yes):not(.no) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.h1, .h2, .lede, .plot, .code { overflow-wrap: anywhere; }

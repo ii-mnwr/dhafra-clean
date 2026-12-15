@@ -4,13 +4,14 @@ export type PinKind = "bags" | "plastic" | "fire" | "glass" | "bulky" | "other";
 export type Pin = {
   id: string;
   t: number;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   kind: PinKind;
   note: string;
   plot?: string;
   status: "open" | "cleared";
   clearedAt?: number;
+  token?: string;
 };
 export type Checkout = {
   id: string;
@@ -19,6 +20,7 @@ export type Checkout = {
   clean: boolean;
   lat?: number;
   lng?: number;
+  token?: string;
 };
 
 const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -30,6 +32,15 @@ const g = globalThis as unknown as { __mc?: { pins: Map<string, Pin>; checkouts:
 const mem = (g.__mc ??= { pins: new Map<string, Pin>(), checkouts: [] as Checkout[] });
 
 export const storeKind = redis ? "redis" : "memory";
+
+export function newToken() {
+  return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+}
+
+export function normPlot(v: unknown) {
+  const p = String(v ?? "").trim().toUpperCase();
+  return /^[A-Z0-9]{1,6}-?[A-Z0-9]{1,8}$/.test(p) && p.length <= 16 ? p : null;
+}
 
 export function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -60,6 +71,19 @@ export async function addCheckout(c: Checkout) {
   if (!redis) return void mem.checkouts.unshift(c);
   await redis.lpush("mc:checkouts", c);
   await redis.ltrim("mc:checkouts", 0, 4999);
+}
+
+export async function deleteCheckout(id: string, token: string | null, crew: boolean) {
+  const all = await listCheckouts();
+  const c = all.find((x) => x.id === id);
+  if (!c) return "missing";
+  if (!crew && (!token || c.token !== token || Date.now() - c.t > 30 * 60 * 1000)) return "forbidden";
+  if (!redis) {
+    mem.checkouts = mem.checkouts.filter((x) => x.id !== id);
+    return "ok";
+  }
+  await redis.lrem("mc:checkouts", 1, c);
+  return "ok";
 }
 
 export async function listCheckouts(): Promise<Checkout[]> {

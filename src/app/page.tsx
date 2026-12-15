@@ -6,6 +6,7 @@ import { TopBar } from "@/components/TopBar";
 import { SaduBand } from "@/components/Sadu";
 import { useI18n } from "@/lib/i18n";
 import { usePoll, type Stats } from "@/lib/api";
+import { safePlot } from "@/lib/time";
 
 export default function Home() {
   const { t } = useI18n();
@@ -13,7 +14,7 @@ export default function Home() {
   const [code, setCode] = useState("");
   const { data } = usePoll<Stats>("/api/stats", 15000);
   const n = (v?: number) => (v == null ? "–" : v.toLocaleString());
-  const valid = /^[A-Za-z0-9-]{2,16}$/.test(code.trim());
+  const valid = !!safePlot(code);
   return (
     <>
       <TopBar />
@@ -37,7 +38,7 @@ export default function Home() {
         <form
           className="sheet"
           style={{ padding: 20, marginTop: 20 }}
-          onSubmit={(e) => { e.preventDefault(); if (valid) router.push(`/p/${code.trim().toUpperCase()}`); }}
+          onSubmit={(e) => { e.preventDefault(); if (valid) router.push(`/p/${safePlot(code)}`); }}
         >
           <h2 className="h2">{t.imLeaving}</h2>
           <label className="field small muted" htmlFor="code">{t.enterPlot}</label>

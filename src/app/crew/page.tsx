@@ -8,8 +8,11 @@ import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
 import { HOUR, resolveCheckins } from "@/lib/season";
 import { ROUTE_HOURS } from "@/lib/constants";
-import { fmtAgo, fmtDay, fmtNum, fmtParty, sep } from "@/lib/fmt";
+import { fmtAgo, fmtBags, fmtDay, fmtNum, fmtParty, sep } from "@/lib/fmt";
 import type { MapPin, MapPlot } from "@/components/CrewMap";
+
+// Crews see their own check next to each visit (GET /api/checkouts with the crew code).
+type CrewCheckout = Checkout & { check?: { clean: boolean; bags: number; t: number } | null };
 
 const CrewMap = dynamic(() => import("@/components/CrewMap").then((m) => m.CrewMap), { ssr: false });
 
@@ -35,7 +38,10 @@ export default function Crew() {
   const saved = savedState ?? (mounted ? localStorage.getItem("mc-crew") ?? "" : "");
   // Crew-only data: sent with the saved crew code, nothing is fetched before sign-in.
   const pins = usePoll<{ pins: Pin[] }>("/api/pins", 8000, saved);
-  const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 10000, saved);
+  const cos = usePoll<{ checkouts: CrewCheckout[] }>("/api/checkouts", 10000, saved);
+  // The plot check: which visit is open for checking, and the bag count on the stepper.
+  const [checking2, setChecking2] = useState<string | null>(null);
+  const [bags, setBags] = useState(0);
   const cis = usePoll<{ checkins: Checkin[] }>("/api/checkins", 10000, saved);
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState("");
@@ -265,12 +271,41 @@ export default function Crew() {
               <ul className="stops">
                 {coList.slice(0, 80).map((c) => (
                   <li key={c.id} id={`row-${c.id}`} className={`stopr${sel === c.id ? " sel" : ""}`}>
-                    <Marker clean={c.clean} />
+                    <Marker clean={c.check ? c.check.clean : c.clean} />
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{c.plot}</b>
                       <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.early && `${S}${t.stampedEarly}`}{c.lat == null && `${S}${t.noLoc}`}</span>
+                      {c.check && (
+                        <span className={`meta chk-${c.check.clean ? "ok" : "no"}`}>
+                          {fill(c.check.clean ? t.checkedCleanWhen : t.notCleanWhen, { when: fmtAgo(c.check.t, lang) })}{S}{fmtBags(c.check.bags, lang)}
+                        </span>
+                      )}
                     </div>
-                    {saved && <div className="acts"><button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button></div>}
+                    {saved && (
+                      <div className="acts">
+                        {checking2 !== c.id && <button className="clr" onClick={() => { setChecking2(c.id); setBags(c.check?.bags ?? 0); }}>{t.crewCheck}</button>}
+                        {c.check && checking2 !== c.id && <button className="clr plain" onClick={() => call(`/api/checks/${c.id}`, "DELETE")}>{t.clearCheck}</button>}
+                        <button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button>
+                      </div>
+                    )}
+                    {saved && checking2 === c.id && (
+                      <div className="ccheck" role="group" aria-label={fill(t.checkH, { plot: c.plot })}>
+                        <p style={{ margin: 0, fontWeight: 650 }}>{fill(t.checkH, { plot: c.plot })}</p>
+                        <div className="step">
+                          <span id={`bags-${c.id}`}>{t.bagsLabel}</span>
+                          <span className="b" role="group" aria-labelledby={`bags-${c.id}`}>
+                            <button type="button" aria-label={t.fewerBags} disabled={bags <= 0} onClick={() => setBags((n) => Math.max(0, n - 1))}>−</button>
+                            <output aria-live="polite">{fmtNum(bags, lang)}</output>
+                            <button type="button" aria-label={t.moreBags} disabled={bags >= 20} onClick={() => setBags((n) => Math.min(20, n + 1))}>+</button>
+                          </span>
+                        </div>
+                        <div className="ccheck-acts">
+                          <button className="clr fill" onClick={() => { setChecking2(null); call("/api/checks", "POST", { checkoutId: c.id, clean: true, bags }); }}>{t.checkedCleanBtn}</button>
+                          <button className="clr warn" onClick={() => { setChecking2(null); call("/api/checks", "POST", { checkoutId: c.id, clean: false, bags }); }}>{t.notCleanBtn}</button>
+                          <button className="clr plain" onClick={() => setChecking2(null)}>{t.cancel}</button>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -1,6 +1,8 @@
 "use client";
 import { send, type Checkout, type Pin } from "./api";
 import { getPass, savePass } from "./passes";
+import { addMyPin } from "./mypins";
+import type { PinKind } from "./constants";
 
 // Stamps and pins made with no signal wait here, on the phone, and go out when the signal comes back
 // (the "online" event, the next visit, or a retry every minute). Each keeps the time it was made.
@@ -52,6 +54,8 @@ export async function flush() {
       const r = await send<{ checkout?: Checkout; pin?: Pin; token: string }>(item.url, item.body);
       if (!r.ok && r.why !== "refused") break; // still no signal, or too many sends: try later
       const p = item.passId ? getPass(item.passId) : null;
+      // A pin sent late is remembered like any other, so its status comes back to this phone.
+      if (r.ok && r.data.pin) addMyPin({ id: r.data.pin.id, t: r.data.pin.t, kind: r.data.pin.kind as PinKind, plot: r.data.pin.plot });
       if (p) savePass(r.ok && r.data.checkout ? { ...p, pending: undefined, checkoutId: r.data.checkout.id, checkoutToken: r.data.token } : { ...p, pending: undefined });
       write(read().filter((i) => i.id !== item.id));
     }

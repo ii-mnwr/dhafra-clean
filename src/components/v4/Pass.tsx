@@ -14,6 +14,7 @@ export type PassView = {
   outAt?: number;
   clean?: boolean;
   past: number[]; // earlier seasons this phone stamped this plot clean
+  crewChecked?: boolean; // a crew went back after this camp left and found the plot clean
 };
 
 function Fibre() {
@@ -57,6 +58,26 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
   const stamped = !!v.outAt && v.clean === true;
   const leftSome = !!v.outAt && v.clean === false;
   const yr = (y: number) => (ar ? fmtNum(y, "ar").replace(/٬/g, "") : String(y));
+  // Pledge at the gate, stamp at the exit: a checked-in pass carries an empty dashed outline with the pledge,
+  // exactly where the stamp will land. On the stamp the outline fades as the ink lands (design/TOKENS.md).
+  const pledged = !!v.inAt && !leftSome && !compact && (!stamped || animate);
+  const stampBox = (
+    <div className={`stamp${stamped ? "" : " wait"}`}>
+      {pledged && (
+        <div className={`pledge${stamped ? " inked" : ""}`}>
+          <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="56" /></svg>
+          <span>{t.pledge}</span>
+        </div>
+      )}
+      {stamped && animate && <i className="stamp-shadow" aria-hidden="true" />}
+      {/* The press: the stamp comes down in 3D, squashes on contact, the ink spreads, the card dips. */}
+      <div className={`press${stamped && animate ? " land" : ""}`} aria-hidden={!stamped}>
+        <div className="ink">
+          <Stamp lang={lang} plot={v.plot} season={v.season} size={compact ? 148 : 120} />
+        </div>
+      </div>
+    </div>
+  );
   const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(sep(lang));
   return (
     <div className={`pass${compact ? " compact" : ""}${stamped && animate ? " pressing" : ""}`} lang={lang} dir={ar ? "rtl" : "ltr"}>
@@ -74,9 +95,10 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
             <small>{t.checkedIn}</small>
             <b>{v.inAt ? <When t={v.inAt} lang={lang} /> : <>{t.noPass}<br />&nbsp;</>}</b>
           </div>
-          <div className="f">
+          <div className="f out">
             <small>{t.checkedOut}</small>
             <b data-outt><When t={v.outAt} lang={lang} /></b>
+            {stampBox}
           </div>
         </div>
       )}
@@ -98,15 +120,13 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
           </div>
         </div>
       </div>
-      {/* The press: the stamp comes down in 3D, squashes on contact, the ink spreads, the card dips. */}
-      <div className={`stamp${stamped ? "" : " wait"}`} aria-hidden={!stamped}>
-        {stamped && animate && <i className="stamp-shadow" aria-hidden="true" />}
-        <div className={`press${stamped && animate ? " land" : ""}`}>
-          <div className="ink">
-            <Stamp lang={lang} plot={v.plot} season={v.season} size={148} />
-          </div>
+      {compact && stampBox}
+      {v.crewChecked && stamped && (
+        <div className="crewok">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M5 8.2l2 1.9L11 6" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+          {t.crewMark}
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -241,3 +241,24 @@ Changed 16 Dec 2026 (round 2): `heroExample`, `emptyH`, `emptyP` were rewritten;
 - [ ] `notInRegister` (plot signs): تُطبع الرموز المسجّلة فقط: {ranges}.
 - [ ] Ledger zero states (src/lib/landing.ts): `none` لا يوجد · `unstampedNoneP` موقع سُجّل الوصول إليه قبل أكثر من {h} ساعة ولم يُختم. جولة الصباح التالي خالية. · `underMin` أقل من دقيقة · `plotsNone` ولا موقع من أصل {b}
 - [ ] Ledger percentages now use «٪» in Arabic (were «%»).
+
+## Added for the upgrades (17 Dec 2026, branch `upgrades`)
+
+Pledge, crew checks, pins coming back, the problem line, the local norm.
+
+- [ ] `pledge` (inside the empty stamp outline on the pass): سأتركه كما وجدته.
+- [ ] `crewMark` (quiet line on a pass a crew checked clean): تحقّق منه الفريق
+- [ ] `pinsH` (My passes): بلاغاتك
+- [ ] `pinOpen`: لدى الفريق، أُبلغ عنه {when}
+- [ ] `pinCollected`: جمعه الفريق، شكراً  (brief asked for «جمعه الفريق · شكرًا»; written with the Arabic comma and «شكراً» to match the house rules: no middle dot in Arabic lines, tanween on the alif as elsewhere in the app)
+- [ ] `pinGone`: لم يعد على قائمة الفرق
+- [ ] `normLine` (Done screen): معظم المخيمات في {area} تركت مواقعها نظيفة هذا الأسبوع.
+- [ ] Crew check: `crewCheck` تحقّق · `checkH` ماذا وجد الفريق في {plot}؟ · `bagsLabel` أكياس حملها الفريق · `fewerBags` أكياس أقل · `moreBags` أكياس أكثر · `checkedCleanBtn` وجدناه نظيفاً · `notCleanBtn` لم يكن نظيفاً · `checkedCleanWhen` وجده فريق نظيفاً {when} · `notCleanWhen` وجده فريق غير نظيف {when} · `clearCheck` تراجع عن التحقق · `cancel` إلغاء
+- [ ] Bag counts (src/lib/fmt.ts `fmtBags`): دون أكياس · كيس واحد · كيسان · ٣–١٠ أكياس · ١١+ كيساً
+- [ ] Landing `problem`: في الموسم الماضي زار مهرجان ليوا أكثر من ٧٠٠ ألف زائر، والكثيب واحد.
+- [ ] Landing `problemAsk`: اترك موقعك كما وجدته.
+- [ ] Landing `heroReal` (changed, time removed): ختم المخيِّم بطاقته عند لوحة الموقع، فأصبح الموقع أخضر على خريطة الفرق في تل مريب.
+- [ ] Landing `latestTag` now takes a day in words: «آخر ختم، اليوم» / «أمس» / weekday / month (Intl).
+- [ ] Landing `rateP` (changed): من المواقع المستخدمة تُركت نظيفة هذا الموسم، بختم المخيِّم أو بتحقّق فريق. تسجيل الوصول يعطي العدد الحقيقي، فتكون النسبة صادقة.
+- [ ] Ledger split: `splitH` من يشهد بأنه نظيف · `splitStamped` ختمه المخيِّمون نظيفاً · `splitCrew` وجده فريق نظيفاً · `splitSpot` مواقع مختومة عاد فريق ليتحقق منها · `splitAgree` منها نظيفة كما خُتمت · `splitBags` أكياس حملتها الفرق
+- [ ] `splitP`: تحقّق الفريق يتقدّم على ختم المخيِّم: الموقع المختوم الذي يجده فريق غير نظيف يُحتسب غير نظيف في النسبة أعلاه.

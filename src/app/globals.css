@@ -205,7 +205,22 @@ textarea.in { resize: vertical; }
 .stamp { position: absolute; pointer-events: none; color: var(--ghaf); z-index: 3; top: 56px; inset-inline-end: 0; transform: rotate(-8deg); perspective: 600px; }
 .pass[dir="rtl"] .stamp { transform: rotate(8deg); }
 .pass.compact .stamp { top: 40px; inset-inline-end: 8px; }
-.stamp.wait { opacity: 0; }
+.stamp.wait .press { opacity: 0; }
+/* On the full pass the stamp sits in the "Checked out" field, clear of the plot code: a cancellation over the exit. */
+.fields .f.out { position: relative; }
+.fields .stamp { top: auto; bottom: -44px; inset-inline-end: 10px; }
+/* the pledge: an empty dashed outline where the stamp will land, with the promise inside it */
+.pledge { position: absolute; inset: 0; width: 120px; height: 120px; display: grid; place-items: center; color: var(--goat-dim); }
+.pledge svg { position: absolute; inset: 0; }
+.pledge circle { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 5; }
+.pledge span { position: relative; max-width: 88px; text-align: center; font-family: var(--m); font-size: 12px; line-height: 1.35; }
+.pass[lang="ar"] .pledge span { font-family: var(--a); font-size: 16px; line-height: 1.5; max-width: 96px; }
+/* the ink lands into the promise: the outline goes as the stamp makes contact (210 ms), 200 ms ease-out */
+.pledge.inked { animation: pledgeout 200ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
+@keyframes pledgeout { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.97); } }
+/* "Checked by the crew": a quiet second line under the season rows, in the clean signal colour */
+.pass .crewok { display: flex; align-items: center; gap: 8px; padding: 0 16px 16px; font-family: var(--m); font-size: 12px; color: var(--ghaf); }
+.pass[lang="ar"] .crewok { font-family: var(--a); font-size: 16px; }
 .press { transform-origin: 50% 55%; }
 .press.land { animation: press 510ms both; }
 .press.land .ink { animation: bleed 200ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
@@ -225,6 +240,8 @@ textarea.in { resize: vertical; }
   /* a simple fade to the stamped state: no scale, no tilt, no dip */
   .press.land { animation: fadein 150ms ease both !important; animation-duration: 150ms !important; }
   .press.land .ink, .pass.pressing, .stamp-shadow { animation: none !important; }
+  .pledge.inked { animation: none !important; opacity: 0; }
+  .done .low .norm { animation: none; }
 }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 .weaving .wc { transform-box: fill-box; animation: thread 180ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(260ms + var(--i) * 7ms); }
@@ -253,6 +270,9 @@ textarea.in { resize: vertical; }
 .done .ground.pressing { animation: dip 250ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
 .done .low { background: var(--ground); padding: 32px 24px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); }
 .done .low .when { font-size: 20px; }
+/* the local norm: one quiet line, words only, arriving after the stamp has settled */
+.done .low .norm { font-size: 16px; color: var(--ink-dim); animation: fadein 400ms ease-out both; }
+[lang="ar"] .done .low .norm { font-size: 20px; }
 
 /* ---------- share ---------- */
 .sharebox { display: flex; justify-content: center; margin-top: 8px; }
@@ -295,6 +315,17 @@ textarea.in { resize: vertical; }
 .stops { list-style: none; margin: 0; padding: 0; }
 .stopr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
 [lang="ar"] .stopr { font-size: 20px; }
+/* My passes: the pins this phone sent, and what became of them */
+.mypins { list-style: none; margin: 8px 0 0; padding: 0; }
+.mypins li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+.mypins .pinm { background: var(--sig-litter); color: var(--ground); }
+.mypins .pinm.ok { background: var(--sig-clean); }
+.mypins .meta { display: block; color: var(--ink-dim); margin-top: 4px; }
+.mypins .got .meta { color: var(--sig-clean); font-weight: 600; }
+/* collected since the last look: the line rises into place once (opacity + 8 px, 420 ms ease-out) */
+.mypins .fresh .meta, .mypins .fresh .pinm { animation: news 420ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both; }
+@keyframes news { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mypins .fresh .meta, .mypins .fresh .pinm { animation: none; } }
 .stopr .meta { color: var(--ink-dim); font-size: 16px; margin-top: 4px; display: block; }
 .stopr .note2 { font-size: 16px; overflow-wrap: anywhere; display: block; }
 .stopr .pinm { background: var(--sig-litter); color: var(--ground); }
@@ -350,6 +381,9 @@ textarea.in { resize: vertical; }
 .night-img { filter: brightness(0.3) saturate(0.4) contrast(1.15); }
 .credit { position: absolute; font-size: 12px; line-height: 1.3; z-index: 6; color: #B9B3A4; background: rgba(11, 14, 18, 0.84); padding: 4px 8px; }
 .hero .copy { position: absolute; inset-inline-start: 64px; top: 144px; width: 680px; z-index: 5; }
+.hero .copy .prob { font-size: 20px; line-height: 1.5; max-width: 560px; margin: 0 0 32px; color: var(--sand); }
+.hero .copy .prob b { font-weight: 700; }
+[lang="ar"] .hero .copy .prob { font-size: 24px; line-height: 1.7; }
 .hero .copy .kick { display: inline-block; font-size: 16px; font-weight: 600; border: 1.5px solid var(--sand-dim); padding: 8px 12px; margin-bottom: 24px; color: var(--sand); background: rgba(11, 14, 18, 0.7); }
 .hero .side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 96px 32px 32px; }
 .hero .side .pass { width: 400px; }
@@ -428,8 +462,11 @@ table.tok { border-collapse: collapse; margin-top: 40px; width: 100%; font-size:
 @media (max-width: 1100px) {
   .sec { padding: 72px 24px; }
   .hero { grid-template-columns: 1fr; min-height: 0; padding: 0; }
-  .hero .map { height: 640px; }
-  .hero .copy { inset-inline-start: 24px; top: 112px; width: calc(100% - 48px); }
+  /* the problem line makes the phone hero taller: the copy flows, and the drawn dune grows under it */
+  .hero .map { height: auto; min-height: 640px; }
+  .hero .copy { position: relative; inset: auto; width: auto; padding: 112px 24px 72px; }
+  .hero .copy .prob { font-size: 18px; margin-bottom: 24px; }
+  [lang="ar"] .hero .copy .prob { font-size: 22px; }
   .hero .copy .big { font-size: 104px !important; }
   .hero .copy .mid { font-size: 48px !important; }
   .hero .side { padding: 40px 24px 64px; }
@@ -456,3 +493,20 @@ table.tok { border-collapse: collapse; margin-top: 40px; width: 100%; font-size:
   .tilt-card, .dune3d [data-depth] { transform: none !important; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; animation-delay: 0s !important; }
 }
+
+/* the ledger split: who says a visit was clean */
+.split dl { margin: 0; }
+.split dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.split dt { font-size: 20px; }
+[lang="ar"] .split dt { font-size: 24px; }
+.split dd { margin: 0; font-size: 40px; text-align: end; }
+
+/* crew: the plot check, opened under a check-out row */
+.stopr .ccheck { grid-column: 1 / -1; display: grid; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--rule); font-size: 16px; }
+.ccheck-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.clr.fill { background: var(--sig-clean); color: var(--ground); }
+.clr.warn { border-color: var(--sig-litter); color: var(--sig-litter); }
+.stopr .meta.chk-ok { color: var(--sig-clean); font-weight: 600; }
+.stopr .meta.chk-no { color: var(--sig-litter); font-weight: 600; }
+.step button:disabled { opacity: 0.4; }
+.clr.warn:hover { background: var(--sig-litter); color: var(--ground); }

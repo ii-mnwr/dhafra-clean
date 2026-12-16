@@ -14,7 +14,7 @@ import { LANDING } from "@/lib/landing";
 import { usePoll, type Pin, type Stats } from "@/lib/api";
 import { areaName } from "@/lib/areas";
 import { HOUR, seasonOf } from "@/lib/season";
-import { fmtAgo, fmtDay, fmtNum, fmtPct, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
+import { fmtAgo, fmtDay, fmtDayWord, fmtNum, fmtPct, sep } from "@/lib/fmt";
 import { safePlot } from "@/lib/time";
 import { useNow } from "@/lib/hooks";
 import { PIN_KINDS, ROUTE_HOURS } from "@/lib/constants";
@@ -167,11 +167,14 @@ export default function Landing() {
           </HeroDune>
           <div className="credit" style={{ insetInlineStart: 8, bottom: 8 }}>{L.credit}</div>
           <div className="copy">
-            {loaded && latest && <span className="kick">{fill(L.latestTag, { day: fmtDay(latest.t, lang) })}</span>}
+            {/* The problem first, in words. The one number on this screen is the festival's 700,000 visitors:
+                dates are said in words, and the plot code is a name, not a count. */}
+            <p className="prob enter">{L.problem} <b>{L.problemAsk}</b></p>
+            {loaded && latest && <span className="kick">{fill(L.latestTag, { day: fmtDayWord(latest.t, lang, now || latest.t) })}</span>}
             <div className="d1 big enter" dir="ltr" style={{ fontSize: 176, textAlign: lang === "ar" ? "right" : "left" }}>{loaded ? heroPlot : " "}</div>
             <div className={lang === "ar" ? "mid enter e2" : "d1 mid enter e2"} style={lang === "ar" ? { fontSize: 64, fontWeight: 700, lineHeight: 1.3, marginTop: 8 } : { fontSize: 72, marginTop: 8 }}>{L.wasLeftClean}</div>
             <p className="lede enter e3" style={{ marginTop: 28 }}>
-              {loaded && (latest ? fill(L.heroReal, { weekday: fmtWeekday(latest.t, lang), time: fmtTime(latest.t, lang) }) : L.heroExample)}
+              {loaded && (latest ? L.heroReal : L.heroExample)}
             </p>
           </div>
         </div>
@@ -299,6 +302,22 @@ export default function Landing() {
                 <div className="d1" style={{ fontSize: 80 }}>{lg.medianClearMin == null ? "—" : lg.medianClearMin < 1 ? L.underMin : fill(L.min, { n: n(lg.medianClearMin) })}</div>
                 <p>{lg.medianClearMin == null ? L.noMedian : L.medianP}</p>
               </div>
+            </div>
+            {/* Who says it was clean: the camper's stamp and the crew's own look, side by side. */}
+            <div className="split reveal" style={{ marginTop: 72, maxWidth: 720 }}>
+              <h3 className="h3" style={{ marginBottom: 8 }}>{L.splitH}</h3>
+              <dl>
+                {([
+                  [L.splitStamped, lg.stampedClean],
+                  [L.splitCrew, lg.crewClean],
+                  [L.splitSpot, lg.spotChecked],
+                  ...(lg.spotChecked ? [[L.splitAgree, lg.spotAgree] as [string, number]] : []),
+                  [L.splitBags, lg.bags],
+                ] as [string, number][]).map(([k, v]) => (
+                  <div key={k}><dt>{k}</dt><dd className="d1">{v ? n(v) : L.none}</dd></div>
+                ))}
+              </dl>
+              <p style={{ fontSize: 16, color: "var(--goat-dim)", marginTop: 12 }}>{L.splitP}</p>
             </div>
             {lg.areas.length > 0 && (
               <div style={{ marginTop: 72, maxWidth: 720 }}>

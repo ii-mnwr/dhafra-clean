@@ -43,3 +43,23 @@ export function fmtParty(n: number, l: Lang) {
   if (n <= 10) return `${d} أشخاص`;
   return `${d} شخصاً`;
 }
+
+// Bags a crew carried away. Arabic counts with the dual and the 3–10 plural, like people.
+export function fmtBags(n: number, l: Lang) {
+  if (l === "en") return n === 0 ? "no bags" : n === 1 ? "1 bag" : `${n} bags`;
+  if (n === 0) return "دون أكياس";
+  if (n === 1) return "كيس واحد";
+  if (n === 2) return "كيسان";
+  const d = fmtNum(n, "ar");
+  return n <= 10 ? `${d} أكياس` : `${d} كيساً`;
+}
+
+// A day said in words, never digits (public screens carry at most one number): today, yesterday,
+// the weekday within the last week, else the month.
+export function fmtDayWord(t: number, l: Lang, now = Date.now()) {
+  const day = (x: number) => Math.floor((x + 4 * 3600 * 1000) / 86400000); // UAE calendar day
+  const d = day(now) - day(t);
+  if (d <= 1) return new Intl.RelativeTimeFormat(loc(l), { numeric: "auto" }).format(-Math.max(0, d), "day");
+  if (d < 7) return fmtWeekday(t, l);
+  return new Intl.DateTimeFormat(loc(l), { timeZone: TZ, month: "long" }).format(t);
+}

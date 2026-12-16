@@ -69,6 +69,17 @@ export default function PlotPage() {
   const [nudge, setNudge] = useState(false);
   const [prevStamp, setPrevStamp] = useState<Checkout | null>(null);
   const [early, setEarly] = useState(false);
+  // The local norm on the Done screen: said in words, only when the area's week was mostly clean.
+  const [norm, setNorm] = useState(false);
+  useEffect(() => {
+    if (mode !== "done" || !plot) return;
+    let off = false;
+    fetch(`/api/norm?plot=${encodeURIComponent(plot)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!off) setNorm(!!d?.norm); })
+      .catch(() => {});
+    return () => { off = true; };
+  }, [mode, plot]);
   const loc = useRef<Promise<{ lat: number; lng: number } | null> | null>(null);
 
   // Repeat notice: someone already stamped this plot after this camp arrived (or in the last 3 days, without a pass).
@@ -197,6 +208,7 @@ export default function PlotPage() {
           <p className="when" style={{ margin: 0 }}>
             {t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
           </p>
+          {norm && <p className="norm" style={{ margin: "4px 0 0" }}>{fill(t.normLine, { area })}</p>}
           {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.savedOffline}</p>}
           {early && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.tooSoon}</p>}
           <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>

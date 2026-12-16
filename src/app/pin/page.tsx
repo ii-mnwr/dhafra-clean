@@ -8,6 +8,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, send as sendJson, type Checkout, type Pin } from "@/lib/api";
 import { clock, queue } from "@/lib/outbox";
 import { getPass, newPass, removePass, savePass, type Pass } from "@/lib/passes";
+import { addMyPin, removeMyPin } from "@/lib/mypins";
 import { safePlot } from "@/lib/time";
 import { PIN_KINDS, type PinKind } from "@/lib/constants";
 
@@ -57,6 +58,8 @@ function PinForm() {
     if (!r.ok) return setState(r.why === "busy" ? "busy" : "error");
     const d = r.data;
     const s: Sent = { id: d.pin.id, token: d.token };
+    // Remember the pin on this phone: My passes shows it until a crew collects it.
+    addMyPin({ id: d.pin.id, t: d.pin.t, kind: d.pin.kind, plot: d.pin.plot });
     // Coming from check-out: record the plot as "left something" once, so it is on the crews' route.
     if (fromCheckout && !coDone) {
       const before = passId ? getPass(passId) : null;
@@ -86,7 +89,7 @@ function PinForm() {
       else if (sent.passId) removePass(sent.passId);
       setCoDone(false);
     }
-    if (r?.ok) { setSent(null); setState("undone"); }
+    if (r?.ok) { removeMyPin(sent.id); setSent(null); setState("undone"); }
   }
 
   function reset() { setKind(null); setNote(""); setSent(null); setState("form"); }

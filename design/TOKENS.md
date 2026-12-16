@@ -86,9 +86,19 @@ Values from `motion-rules`, `apple-design`, `choreograph` and the Apple Wallet r
 | Section entrances | scroll-linked (`animation-timeline: view()`): headings from 35% opacity and 16 px, finished by 40% into view; the main visual from 50% and 24 px, finished by 50%. Never hidden at rest. | none |
 | Crew route intro | first load only: stops arrive in route order, 70 ms apart (capped at 8), each 300 ms opacity + scale 0.6 → 1; the dashed line fades in over 400 ms | shown at once |
 | Mark cleared on the map | the marker turns green (300 ms, scale 1.6 → 1) and sends two contour-shaped rings, 480 ms each, 70 ms apart | colour change only |
+| Pledge outline (on stamp) | at 210 ms, as the ink makes contact: the dashed outline goes opacity 1 → 0, scale 1 → 0.97, 200 ms ease-out. The stamp lands in the outline's exact box. | outline gone, stamp shown |
+| Pin collected (My passes) | once, the first time a pin is seen collected: its line and tile rise 8 px and fade in, 420 ms ease-out, 300 ms after load | shown at once |
+| Local norm line (Done) | 400 ms fade in | shown at once |
 | Button press | scale 0.97 on press, 150 ms ease-out, never on disabled | kept (no travel) |
 
 No motion loops. Nothing over about 600 ms except the stamp sequence and the weave row that belongs to it.
+
+## Upgrades (17 Dec 2026)
+
+- **Stamp place on the full pass:** the stamp now sits in the "Checked out" field (120 px), a cancellation over the exit, clear of the plot code. The hero's compact pass keeps the 148 px stamp over the code.
+- **Pledge outline:** goat hair dim (`--goat-dim`, 9.0:1 on card), 1.5 px, dash 5/5, the pledge inside in Plex Mono 12 / Plex Sans Arabic 16. Shown only on passes that checked in.
+- **"Checked by the crew":** ghaf (`--ghaf`) on card stock, 12 px mono / 16 px Arabic, with a 16 px ringed tick. Status colour only (signal token), never an item colour.
+- **Crew check:** "Checked clean" fills with `--sig-clean`, "Not clean" is outlined in `--sig-litter`. No new hues.
 
 ## The Done screen ground
 

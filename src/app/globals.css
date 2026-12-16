@@ -202,9 +202,9 @@ textarea.in { resize: vertical; }
    210–510 ms  settle: 0.96 → 1 on a spring (bounce 0.2, 300 ms); the card dips 2 px and recovers (bounce 0, 250 ms)
    210–410 ms  ink: 0.85 → 1 with a 2.5% spread
    260–820 ms  this season's row weaves in, one 4 px thread every 7 ms, in reading order */
-.stamp { position: absolute; pointer-events: none; color: var(--ghaf); z-index: 3; top: 56px; inset-inline-end: -16px; transform: rotate(-8deg); perspective: 600px; }
+.stamp { position: absolute; pointer-events: none; color: var(--ghaf); z-index: 3; top: 56px; inset-inline-end: 0; transform: rotate(-8deg); perspective: 600px; }
 .pass[dir="rtl"] .stamp { transform: rotate(8deg); }
-.pass.compact .stamp { top: 40px; }
+.pass.compact .stamp { top: 40px; inset-inline-end: 8px; }
 .stamp.wait { opacity: 0; }
 .press { transform-origin: 50% 55%; }
 .press.land { animation: press 510ms both; }
@@ -270,6 +270,9 @@ textarea.in { resize: vertical; }
 @media (min-width: 900px) { .crew-grid { grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); align-items: start; } }
 .mapbox { position: relative; height: 420px; background: var(--sky); overflow: hidden; }
 @media (min-width: 900px) { .mapbox { height: calc(100svh - 120px); position: sticky; top: 16px; } }
+/* MapLibre controls at 44 px */
+.mapbox .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.mapbox .maplibregl-ctrl-group button + button { border-top: 1px solid #ddd; }
 .legend { position: absolute; z-index: 2; left: 8px; top: 8px; /* physical: the map controls sit top right in both directions */ background: rgba(11, 14, 18, 0.88); color: var(--sand); padding: 8px 12px; font-size: 12px; display: grid; gap: 4px; }
 [lang="ar"] .legend { font-size: 16px; }
 .legend span { display: flex; align-items: center; gap: 8px; }
@@ -336,8 +339,8 @@ textarea.in { resize: vertical; }
 .lp-nav nav a, .lp-nav nav button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; font-size: 16px; font-weight: 600; text-decoration: none; color: var(--sand); }
 .lp-nav nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .sec { position: relative; overflow: hidden; padding: 120px; }
-.sec.n { background: var(--sky); color: var(--sand); --ink: var(--sand); --ink-dim: var(--sand-dim); --rule: rgba(234, 219, 192, 0.24); --btn: var(--crest); --btn-ink: var(--goat); --ok: var(--ghaf-moon); --ok-ink: var(--sky); --ground: var(--sky); }
-.sec.c { background: var(--crest); color: var(--goat); --ink: var(--goat); --ink-dim: var(--goat-dim); --rule: rgba(27, 23, 20, 0.24); --btn: var(--goat); --btn-ink: var(--card); --ok: var(--ghaf); --ok-ink: var(--card); --ground: var(--crest); }
+.sec.n { background: var(--sky); color: var(--sand); --sig-litter: var(--sig-litter-d); --sig-clean: var(--sig-clean-d); --ink: var(--sand); --ink-dim: var(--sand-dim); --rule: rgba(234, 219, 192, 0.24); --btn: var(--crest); --btn-ink: var(--goat); --ok: var(--ghaf-moon); --ok-ink: var(--sky); --ground: var(--sky); }
+.sec.c { background: var(--crest); color: var(--goat); --sig-litter: var(--sig-litter-l); --sig-clean: var(--sig-clean-l); --ink: var(--goat); --ink-dim: var(--goat-dim); --rule: rgba(27, 23, 20, 0.24); --btn: var(--goat); --btn-ink: var(--card); --ok: var(--ghaf); --ok-ink: var(--card); --ground: var(--crest); }
 .sec.p { background: var(--card); color: var(--goat); --ink: var(--goat); --ink-dim: var(--goat-dim); --rule: rgba(27, 23, 20, 0.24); --ground: var(--card); }
 .sec.n .lede { color: #D3C7AE; }
 .hero { min-height: 900px; padding: 0; display: grid; grid-template-columns: 900px 1fr; }
@@ -389,6 +392,14 @@ table.tok { border-collapse: collapse; margin-top: 40px; width: 100%; font-size:
 .codeform { display: flex; gap: 8px; margin-top: 32px; max-width: 480px; }
 .codeform .in { flex: 1; min-width: 0; }
 .codeform .btn { width: auto; min-height: 52px; font-size: 20px; padding: 0 24px; flex: none; }
+
+/* public crew preview: the route draws along its stops (600 ms), each stop arrives as the line reaches it */
+.cproute { position: absolute; left: 0; top: 0; overflow: visible; }
+.cp.armed:not(.drawn) .cpm { opacity: 0; }
+.cp.armed:not(.drawn) .cpdraw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.cp.drawn .cpdraw { stroke-dasharray: 1; animation: drawline 600ms linear both; }
+@keyframes drawline { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.cp.drawn .cpm { animation: stopin 300ms cubic-bezier(0.23, 1, 0.32, 1) var(--d, 0ms) both; }
 
 /* hero layers (HeroDune.tsx) */
 .dune3d { position: absolute; inset: 0; }

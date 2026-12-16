@@ -13,7 +13,8 @@ export function fmtDate(t: number, l: Lang) {
   return new Intl.DateTimeFormat(loc(l), { timeZone: TZ, day: "numeric", month: "long" }).format(t);
 }
 export function fmtTime(t: number, l: Lang) {
-  return new Intl.DateTimeFormat(loc(l), { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: l === "ar" }).format(t);
+  // English is 24-hour and zero-padded (00:47); Arabic keeps the 12-hour clock with ص/م.
+  return new Intl.DateTimeFormat(loc(l), { timeZone: TZ, hour: l === "ar" ? "numeric" : "2-digit", minute: "2-digit", hour12: l === "ar" }).format(t);
 }
 export function fmtNum(n: number, l: Lang) {
   return new Intl.NumberFormat(loc(l)).format(n);

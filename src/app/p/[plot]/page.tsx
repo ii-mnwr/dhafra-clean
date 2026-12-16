@@ -9,7 +9,8 @@ import { Stamp } from "@/components/v4/Stamp";
 import { Dune } from "@/components/v4/Dune";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, maybeLocation, post, type Checkin, type Checkout } from "@/lib/api";
-import { cleanSeasons, newPass, openPassFor, removePass, savePass, type Pass as PassRec } from "@/lib/passes";
+import { cleanSeasons, newPass, openPassFor, removePass, savePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
+import { UNDO_MS } from "@/lib/constants";
 import { areaName } from "@/lib/areas";
 import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { useMounted, useNow } from "@/lib/hooks";
@@ -150,6 +151,18 @@ export default function PlotPage() {
     setTimeout(() => setMode("done"), reduce ? 1200 : 1800);
   }
 
+  // Undo from the success screen: back to the leaving screen with the pass open again.
+  async function undoDone() {
+    if (!pass) return;
+    const r = await undoStamp(pass);
+    if (r === false) return setErr(t.failed);
+    setPass(r);
+    setChecks([false, false, false]);
+    setPrevStamp(null);
+    setNote(t.undone);
+    setMode("leave");
+  }
+
   // ---------- success: the plot, the stamp, "Left clean", done ----------
   if (mode === "done" && pass?.outAt)
     return (
@@ -172,6 +185,9 @@ export default function PlotPage() {
             {t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
           </p>
           <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
+          {pass.checkoutToken && now - pass.outAt < UNDO_MS && (
+            <button className="lnk dim" style={{ marginTop: 0 }} onClick={undoDone}>{fill(t.undoUntil, { time: fmtTime(pass.outAt + UNDO_MS, lang) })}</button>
+          )}
         </div>
       </main>
     );
@@ -229,6 +245,7 @@ export default function PlotPage() {
       <div style={{ marginTop: 8 }}>
         <Pass v={view} lang={lang} animate={stamped} />
       </div>
+      {note && !stamped && <p className="note" role="status">{note}</p>}
       {prevStamp && !stamped && <p className="note" role="status">{fill(t.alreadyStamped, { when: fmtAgo(prevStamp.t, lang) })}</p>}
       <div style={{ marginTop: 12 }} role="group" aria-label={t.stampIt}>
         {qs.map((q, i) => (

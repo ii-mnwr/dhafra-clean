@@ -57,7 +57,7 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
             <WeaveRow w={160} h={10} seed={i * 3} x={ar ? 12 : 80} y={148 + i * 16} width={160} />
           </g>
         ))}
-        <g transform={`translate(${ar ? -22 : 144} 18) rotate(${ar ? 8 : -8} 64 64)`} color={C.ghaf} style={{ color: C.ghaf }}>
+        <g transform={`translate(${ar ? 4 : 120} 20) rotate(${ar ? 8 : -8} 64 64)`} color={C.ghaf} style={{ color: C.ghaf }}>
           <Stamp lang={lang} plot={v.plot} season={v.season} size={128} seed={5} />
         </g>
       </g>

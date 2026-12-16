@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pass, type PassView } from "@/components/v4/Pass";
 import { Picto } from "@/components/v4/Picto";
 import { ShareCard } from "@/components/v4/ShareCard";
@@ -17,7 +17,7 @@ import { HOUR, resolveCheckins, seasonOf } from "@/lib/season";
 import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { safePlot } from "@/lib/time";
 import { useNow } from "@/lib/hooks";
-import { PIN_KINDS } from "@/lib/store";
+import { PIN_KINDS, ROUTE_HOURS } from "@/lib/constants";
 
 const ESRI = (z: number, y: number, x: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const TICK = <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>;
@@ -39,6 +39,56 @@ function project(lat: number, lng: number, z: number, x0: number, y0: number, le
   const r = (lat * Math.PI) / 180;
   const y = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n - y0 * 256 + top;
   return { x, y };
+}
+
+// The crews' preview map: imagery and real contours around Tal Moreeb (tiles z15 x21321–21324, y14232–14234),
+// the live route drawn along its stops when it scrolls into view (600 ms), each stop arriving as the line reaches it.
+const CP = { z: 15, x0: 21321, y0: 14232, left: -13, top: -4, w: 820, h: 560 };
+type PreviewStop = { id: string; plot?: string; t: number; kind: Pin["kind"] | null; lat?: number; lng?: number };
+function CrewPreview({ stops, credit }: { stops: PreviewStop[]; credit: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.classList.add("armed");
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add("drawn"); io.disconnect(); } }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const pts = stops
+    .map((s, i) => ({ s, n: i + 1, ...(s.lat != null && s.lng != null ? project(s.lat, s.lng, CP.z, CP.x0, CP.y0, CP.left, CP.top) : { x: -1, y: -1 }) }))
+    .filter((p) => p.x >= 0 && p.y >= 0 && p.x <= CP.w && p.y <= CP.h)
+    .slice(0, 12);
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
+  const total = seg.reduce((a, b) => a + b, 0) || 1;
+  let run = 0;
+  const at = pts.map((_, i) => { if (i) run += seg[i - 1]; return run / total; });
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+  return (
+    <div ref={box} className="cp" style={{ position: "relative", overflow: "hidden", minHeight: CP.h }}>
+      <Mosaic z={CP.z} x0={CP.x0} y0={CP.y0} cols={4} rows={3} left={CP.left} top={CP.top} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/terrain/crew-contours.svg" alt="" width={1024} height={768} style={{ position: "absolute", left: CP.left, top: CP.top }} />
+      {pts.length > 1 && (
+        <svg className="cproute" width={CP.w} height={CP.h} aria-hidden="true">
+          <defs>
+            <mask id="cpmask" maskUnits="userSpaceOnUse" x="0" y="0" width={CP.w} height={CP.h}>
+              <path className="cpdraw" d={d} pathLength={1} fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+            </mask>
+          </defs>
+          <path d={d} mask="url(#cpmask)" fill="none" stroke="#E2A65B" strokeWidth="2.5" strokeDasharray="8 8" />
+        </svg>
+      )}
+      {pts.map((p, i) =>
+        p.s.kind ? (
+          <span key={p.s.id} className="pinm cpm" style={{ position: "absolute", left: p.x - 14, top: p.y - 14, "--d": `${Math.round(at[i] * 600)}ms` } as React.CSSProperties}><Picto kind={p.s.kind} size={18} /></span>
+        ) : (
+          <span key={p.s.id} className="mk cpm" style={{ position: "absolute", left: p.x - 14, top: p.y - 14, width: 28, height: 28, display: "grid", placeItems: "center", color: "var(--goat)", font: "700 16px/1 var(--f)", "--d": `${Math.round(at[i] * 600)}ms` } as React.CSSProperties}>{p.n}</span>
+        ),
+      )}
+      <div className="credit" style={{ insetInlineStart: 8, bottom: 8 }}>{credit}</div>
+    </div>
+  );
 }
 
 export default function Landing() {
@@ -74,16 +124,16 @@ export default function Landing() {
     setTimeout(() => setHeroOn(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700);
   };
   const heroPos = latest?.lat != null && latest.lng != null ? project(latest.lat, latest.lng, HERO_ORIGIN.z, HERO_ORIGIN.x0, HERO_ORIGIN.y0, HERO_ORIGIN.left, HERO_ORIGIN.top) : null;
-  const pos = latest ? (heroPos && heroPos.x > 40 && heroPos.x < 760 && heroPos.y > 560 && heroPos.y < 860 ? heroPos : null) : { x: 600, y: 640 };
+  const pos = latest ? (heroPos && heroPos.x > 40 && heroPos.x < 870 && heroPos.y > 480 && heroPos.y < 860 ? heroPos : null) : { x: 600, y: 640 };
 
-  const demoView: PassView = { plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", lang), people: 9, inAt: now ? now - 40 * HOUR : undefined, outAt: demoOn ? now : undefined, clean: demoOn ? true : undefined, past: [] };
-  const shareView = (l: "en" | "ar"): PassView => ({ plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", l), people: 9, outAt: now || undefined, clean: true, past: [] });
+  const demoView: PassView = { plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", lang), inAt: now ? now - 40 * HOUR : undefined, outAt: demoOn ? now : undefined, clean: demoOn ? true : undefined, past: [] };
+  const shareView = (l: "en" | "ar"): PassView => ({ plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", l), outAt: now || undefined, clean: true, past: [] });
 
-  // The route right now, computed exactly as the crew page does (12 h rule), first four stops.
+  // The route right now, by the same rule as the crew page (ROUTE_HOURS), first four stops.
   const stops = useMemo(() => {
     const res = resolveCheckins(cis.data?.checkins ?? [], cos.data?.checkouts ?? []);
     const s = [
-      ...res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > 12 * HOUR).map((r) => ({ id: r.ci.id, plot: r.ci.plot as string | undefined, t: r.ci.t, kind: null as Pin["kind"] | null, lat: r.ci.lat, lng: r.ci.lng })),
+      ...res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t >= ROUTE_HOURS * HOUR).map((r) => ({ id: r.ci.id, plot: r.ci.plot as string | undefined, t: r.ci.t, kind: null as Pin["kind"] | null, lat: r.ci.lat, lng: r.ci.lng })),
       ...(pins.data?.pins ?? []).filter((p) => p.status === "open").map((p) => ({ id: p.id, plot: p.plot, t: p.t, kind: p.kind, lat: p.lat, lng: p.lng })),
     ];
     return s.sort((a, b) => a.t - b.t);
@@ -115,7 +165,7 @@ export default function Landing() {
             <>
               <i className="hfoot" style={{ left: pos.x, top: pos.y }} />
               <i className={`hplot${heroOn ? " ok" : ""}`} style={{ left: pos.x, top: pos.y }} />
-              <div className={`hlab${heroOn ? " ok" : ""}`} style={pos.x > 520 ? { left: pos.x - 12, top: pos.y - 20, transform: "translateX(-100%)" } : { left: pos.x + 32, top: pos.y - 20 }}>
+              <div className={`hlab${heroOn ? " ok" : ""}`} style={pos.x > 520 ? { left: pos.x + 20, top: pos.y + 28, transform: "translateX(-100%)" } : { left: pos.x + 32, top: pos.y - 20 }}>
                 <b dir="ltr">{heroPlot}</b>{sep(lang)}{heroOn ? T.stamped : T.checkedIn}
               </div>
             </>
@@ -218,21 +268,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="crewband reveal r2">
-          <div style={{ position: "relative", overflow: "hidden", minHeight: 560 }}>
-            <Mosaic z={15} x0={21319} y0={14231} cols={4} rows={3} left={-100} top={-88} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/terrain/crew-contours.svg" alt="" width={1024} height={768} style={{ position: "absolute", left: -100, top: -88 }} />
-            {stops.filter((s) => s.lat != null && s.lng != null).slice(0, 12).map((s, i) => {
-              const p = project(s.lat!, s.lng!, 15, 21319, 14231, -100, -88);
-              if (p.x < 0 || p.y < 0 || p.x > 820 || p.y > 560) return null;
-              return s.kind ? (
-                <span key={s.id} className="pinm" style={{ position: "absolute", left: p.x - 14, top: p.y - 14 }}><Picto kind={s.kind} size={18} /></span>
-              ) : (
-                <span key={s.id} className="mk" style={{ position: "absolute", left: p.x - 14, top: p.y - 14, width: 28, height: 28, display: "grid", placeItems: "center", color: "var(--goat)", font: "700 16px/1 var(--f)" }}>{i + 1}</span>
-              );
-            })}
-            <div className="credit" style={{ insetInlineStart: 8, bottom: 8 }}>{L.credit}</div>
-          </div>
+          <CrewPreview stops={stops} credit={L.credit} />
           <div className="crewlist">
             <div style={{ fontSize: 16, color: "var(--sand-dim)" }}>{L.routeNow}</div>
             {stops.length === 0 ? (
@@ -263,7 +299,7 @@ export default function Landing() {
           <>
             <div className="ledger3 reveal r2">
               <div><div className="d1" style={{ fontSize: 80 }}>{n(rate!)}%</div><p>{L.rateP}</p></div>
-              <div><div className="d1" style={{ fontSize: 80 }}>{n(lg.unstamped)}</div><p>{L.unstampedP}</p></div>
+              <div><div className="d1" style={{ fontSize: 80 }}>{n(lg.unstamped)}</div><p>{fill(L.unstampedP, { h: fmtNum(ROUTE_HOURS, lang) })}</p></div>
               <div>
                 <div className="d1" style={{ fontSize: 80 }}>{lg.medianClearMin == null ? "—" : fill(L.min, { n: n(lg.medianClearMin) })}</div>
                 <p>{lg.medianClearMin == null ? L.noMedian : L.medianP}</p>

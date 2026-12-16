@@ -8,7 +8,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, post, type Checkout, type Pin } from "@/lib/api";
 import { getPass, newPass, removePass, savePass, type Pass } from "@/lib/passes";
 import { safePlot } from "@/lib/time";
-import { PIN_KINDS, type PinKind } from "@/lib/store";
+import { PIN_KINDS, type PinKind } from "@/lib/constants";
 
 type Sent = { id: string; token: string; coId?: string; coToken?: string; passBefore?: Pass | null; passId?: string };
 

@@ -60,3 +60,18 @@ export function cleanSeasons(plot: string, except?: string) {
 export function newPass(plot: string, now = Date.now()): Pass {
   return { id: now.toString(36) + Math.random().toString(36).slice(2, 6), plot, season: seasonOf(now) };
 }
+
+// Take a stamp back (within 30 minutes): the server forgets the check-out, and the pass on this phone
+// goes back to open (or away, if the camp never checked in). Returns the pass as it now is, or false.
+export async function undoStamp(p: Pass): Promise<Pass | null | false> {
+  if (!p.checkoutId) return false;
+  const r = await fetch(`/api/checkouts/${p.checkoutId}`, { method: "DELETE", headers: { "x-undo-token": p.checkoutToken ?? "" } }).catch(() => null);
+  if (!r || (!r.ok && r.status !== 404)) return false;
+  if (!p.inAt) {
+    removePass(p.id);
+    return null;
+  }
+  const open: Pass = { ...p, outAt: undefined, clean: undefined, checkoutId: undefined, checkoutToken: undefined };
+  savePass(open);
+  return open;
+}

@@ -1,5 +1,6 @@
 import type { Checkin, Checkout, Pin } from "./store";
 import { AREAS } from "./areas";
+import { ROUTE_HOURS } from "./constants";
 
 // The Liwa festival runs from December into January. A season is named by the year it starts in:
 // 16 Dec 2026 and 4 Jan 2027 are both "Liwa 2026". All dates are UAE time.
@@ -24,7 +25,7 @@ export function resolveCheckins(checkins: Checkin[], checkouts: Checkout[]) {
 export type Ledger = {
   visits: number; // camps that used a plot this season (check-ins, plus check-outs that never checked in)
   clean: number; // of those, stamped clean or found clean by a crew
-  unstamped: number; // checked in more than 12 hours ago, no stamp, not walked by a crew
+  unstamped: number; // checked in more than ROUTE_HOURS ago, no stamp, not walked by a crew
   medianClearMin: number | null; // litter pin to "cleared" by a crew
   areas: { en: string; ar: string; visits: number; clean: number }[];
   latest: { plot: string; t: number; lat?: number; lng?: number } | null; // the most recent clean stamp, any season
@@ -41,7 +42,7 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
     ...res.map((r) => ({ plot: r.ci.plot, clean: !!(r.out?.clean || r.ci.clearedAt) })),
     ...loose.map((c) => ({ plot: c.plot, clean: c.clean })),
   ];
-  const unstamped = res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > 12 * HOUR).length;
+  const unstamped = res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > ROUTE_HOURS * HOUR).length;
   const mins = pins
     .filter((p) => p.status === "cleared" && p.clearedAt)
     .map((p) => (p.clearedAt! - p.t) / 60000)

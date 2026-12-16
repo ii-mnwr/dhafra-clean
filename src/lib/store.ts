@@ -1,8 +1,8 @@
 import { Redis } from "@upstash/redis";
 
-// The six crew pictograms. "plastic", "bulky" and "other" are older kinds kept so earlier pins still show.
-export type PinKind = "bags" | "fire" | "glass" | "broken" | "tent" | "buried" | "plastic" | "bulky" | "other";
-export const PIN_KINDS: PinKind[] = ["bags", "fire", "glass", "broken", "tent", "buried"];
+import type { PinKind } from "./constants";
+import { UNDO_MS } from "./constants";
+export { PIN_KINDS, UNDO_MS, type PinKind } from "./constants";
 export type Pin = {
   id: string;
   t: number;
@@ -94,7 +94,7 @@ export async function deleteCheckout(id: string, token: string | null, crew: boo
   const all = await listCheckouts();
   const c = all.find((x) => x.id === id);
   if (!c) return "missing";
-  if (!crew && (!token || c.token !== token || Date.now() - c.t > 30 * 60 * 1000)) return "forbidden";
+  if (!crew && (!token || c.token !== token || Date.now() - c.t > UNDO_MS)) return "forbidden";
   if (!redis) {
     mem.checkouts = mem.checkouts.filter((x) => x.id !== id);
     return "ok";
@@ -129,7 +129,6 @@ export async function deleteCheckin(id: string) {
   await redis.hdel("mc:checkins", id);
 }
 
-export const UNDO_MS = 30 * 60 * 1000;
 
 export function readLatLng(b: { lat?: unknown; lng?: unknown } | null) {
   const lat = Number(b?.lat), lng = Number(b?.lng);

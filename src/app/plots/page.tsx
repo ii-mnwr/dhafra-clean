@@ -30,7 +30,7 @@ export default function Plots() {
           <label className="small">{t.from}<input className="in" type="number" min={1} value={from} onChange={(e) => setFrom(+e.target.value || 1)} style={{ width: 96, display: "block" }} /></label>
           <label className="small">{t.to}<input className="in" type="number" min={1} value={to} onChange={(e) => setTo(+e.target.value || 1)} style={{ width: 96, display: "block" }} /></label>
           <label className="small" style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 52 }}>
-            <input type="checkbox" checked={white} onChange={(e) => setWhite(e.target.checked)} style={{ width: 24, height: 24 }} />{t.inkOnly}
+            <input type="checkbox" checked={white} onChange={(e) => setWhite(e.target.checked)} style={{ width: 44, height: 44, margin: 0, accentColor: "var(--goat)" }} />{t.inkOnly}
           </label>
           <button className="btn" style={{ width: "auto", minHeight: 52, fontSize: 20, padding: "0 24px" }} onClick={() => print()}>{t.print}</button>
           <span className="dim">{codes.length} · max 60</span>

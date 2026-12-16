@@ -7,6 +7,7 @@ import { Picto } from "@/components/v4/Picto";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
 import { HOUR, resolveCheckins } from "@/lib/season";
+import { ROUTE_HOURS } from "@/lib/constants";
 import { fmtAgo, fmtDay, fmtNum, fmtParty, sep } from "@/lib/fmt";
 import type { MapPin, MapPlot } from "@/components/CrewMap";
 
@@ -39,7 +40,7 @@ export default function Crew() {
   const [err, setErr] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<"route" | "pins" | "plots">("route");
-  const [minH, setMinH] = useState(6);
+  const [minH, setMinH] = useState(ROUTE_HOURS);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [locBusy, setLocBusy] = useState(false);
   const now = useNow();
@@ -97,6 +98,16 @@ export default function Crew() {
     pins.reload(); cos.reload(); cis.reload();
   }
   const remove = (url: string) => confirm(t.confirmRemove) && call(url, "DELETE");
+
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern); direction follows the reading direction.
+  function onTabKey(e: React.KeyboardEvent) {
+    const order = ["route", "pins", "plots"] as const;
+    const fwd = lang === "ar" ? "ArrowLeft" : "ArrowRight", back = lang === "ar" ? "ArrowRight" : "ArrowLeft";
+    if (e.key !== fwd && e.key !== back) return;
+    const next = order[(order.indexOf(tab) + (e.key === fwd ? 1 : 2)) % 3];
+    setTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  }
 
   async function nearest() {
     setLocBusy(true);
@@ -205,12 +216,13 @@ export default function Crew() {
           <CrewMap plots={mapPlots} pins={mapPins} route={route} onSelect={select} failText={t.mapFail} legend={{ open: t.legendOpen, clean: t.legendClean, litter: t.legendLitter }} />
         </div>
         <section style={{ minWidth: 0 }}>
-          <div className="seg" role="tablist" style={{ marginBottom: 8 }}>
-            <button role="tab" aria-selected={tab === "route"} onClick={() => setTab("route")}>{t.routeTab}{S}{fmtNum(stops.length, lang)}</button>
-            <button role="tab" aria-selected={tab === "pins"} onClick={() => setTab("pins")}>{t.pinsTab}</button>
-            <button role="tab" aria-selected={tab === "plots"} onClick={() => setTab("plots")}>{t.plotsTab}</button>
+          <div className="seg" role="tablist" aria-label={t.crew} style={{ marginBottom: 8 }}>
+            <button role="tab" id="tab-route" aria-controls="panel-route" aria-selected={tab === "route"} tabIndex={tab === "route" ? 0 : -1} onClick={() => setTab("route")} onKeyDown={onTabKey}>{t.routeTab}{S}{fmtNum(stops.length, lang)}</button>
+            <button role="tab" id="tab-pins" aria-controls="panel-pins" aria-selected={tab === "pins"} tabIndex={tab === "pins" ? 0 : -1} onClick={() => setTab("pins")} onKeyDown={onTabKey}>{t.pinsTab}</button>
+            <button role="tab" id="tab-plots" aria-controls="panel-plots" aria-selected={tab === "plots"} tabIndex={tab === "plots" ? 0 : -1} onClick={() => setTab("plots")} onKeyDown={onTabKey}>{t.plotsTab}</button>
           </div>
-          {tab === "route" && routeList}
+          <div role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden={tab !== "route"}>{tab === "route" && routeList}</div>
+          <div role="tabpanel" id="panel-pins" aria-labelledby="tab-pins" hidden={tab !== "pins"}>
           {tab === "pins" && (
             <>
               <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.openPins}{S}{fmtNum(openPins.length, lang)}</h2>
@@ -219,6 +231,8 @@ export default function Crew() {
               {clearedPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{clearedPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
             </>
           )}
+          </div>
+          <div role="tabpanel" id="panel-plots" aria-labelledby="tab-plots" hidden={tab !== "plots"}>
           {tab === "plots" && (
             <>
               <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.checkins}</h2>
@@ -257,6 +271,7 @@ export default function Crew() {
               </ul>
             </>
           )}
+          </div>
         </section>
       </div>
     </main>

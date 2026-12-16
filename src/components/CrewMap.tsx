@@ -51,6 +51,7 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
   const markers = useRef<{ m: maplibregl.Marker; root: Root }[]>([]);
   const fitted = useRef(false);
   const introduced = useRef(false);
+  const drawRaf = useRef(0);
   const was = useRef(new Map<string, boolean>()); // last known "clean" per marker, to see a change happen
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -84,7 +85,7 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
             { id: "sat", type: "raster", source: "sat", paint: NIGHT },
             { id: "topo", type: "line", source: "topo", filter: ["==", ["get", "idx"], 0], paint: { "line-color": "#EADBC0", "line-opacity": 0.2, "line-width": 1 } },
             { id: "topo-idx", type: "line", source: "topo", filter: ["==", ["get", "idx"], 1], paint: { "line-color": "#EADBC0", "line-opacity": 0.42, "line-width": 1.5 } },
-            { id: "route", type: "line", source: "route", paint: { "line-color": "#E2A65B", "line-width": 2.5, "line-dasharray": [3, 3], "line-opacity": 0, "line-opacity-transition": { duration: 400, delay: 0 } } },
+            { id: "route", type: "line", source: "route", paint: { "line-color": "#E2A65B", "line-width": 2.5, "line-dasharray": [3, 3] } },
           ],
         },
       });
@@ -117,37 +118,69 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
       markers.current.push({ m: new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(m), root });
     };
     // Every marker is a 44 px target; the visible mark inside stays small.
-    // Motion: on first load the route stops arrive in route order, 70 ms apart, and the dashed line fades in
+    // Motion: on first load the dashed route draws along its path in 600 ms (the line grows point by point),
+    // and each stop arrives as the line reaches it.
     // (400 ms). A marker that turns clean while watched sends out two contour rings (480 ms, 70 ms apart).
-    const intro = !introduced.current && [...plots, ...pins].some((p) => p.n);
+    const intro = !introduced.current && route.length > 1 && [...plots, ...pins].some((p) => p.n);
+    // where along the route (0–1) each located stop sits, by distance
+    const seg = route.slice(1).map((q, i) => Math.hypot(q[0] - route[i][0], q[1] - route[i][1]));
+    const total = seg.reduce((a, b) => a + b, 0) || 1;
+    const along = new Map<string, number>();
+    { let run = 0; route.forEach((q, i) => { if (i) run += seg[i - 1]; along.set(`${q[0]},${q[1]}`, run / total); }); }
+    const ROUTE_MS = 600;
     const quiet = reduced();
     // MapLibre owns the marker element's transform, so motion lives on an inner wrapper.
-    const mark = (id: string, clean: boolean, n?: number) => {
+    const mark = (id: string, clean: boolean, n?: number, at?: [number, number]) => {
       const fresh = was.current.get(id) === false && clean && !quiet;
       was.current.set(id, clean);
-      const style = intro && n && !quiet ? ({ "--d": `${Math.min(n - 1, 8) * 70}ms` } as React.CSSProperties) : undefined;
+      const f = at ? along.get(`${at[0]},${at[1]}`) : undefined;
+      const style = intro && n && !quiet && f != null ? ({ "--d": `${Math.round(f * ROUTE_MS)}ms` } as React.CSSProperties) : undefined;
       return { fresh, cls: `mapin${style ? " intro" : ""}`, style };
     };
     for (const p of plots) {
       const el = document.createElement("button");
       el.className = "mapbtn";
       el.setAttribute("aria-label", p.plot);
-      const { fresh, cls, style } = mark(p.id, p.clean, p.n);
+      const { fresh, cls, style } = mark(p.id, p.clean, p.n, [p.lng, p.lat]);
       add(p.lng, p.lat, el, <span className={cls} style={style}>{p.n ? <span className="mapmk num">{p.n}</span> : <i className={`mapmk${p.clean ? " ok" : ""}${fresh ? " fresh" : ""}`} />}{fresh && <Ripple />}</span>, p.id);
     }
     for (const p of pins) {
       const el = document.createElement("button");
       el.className = "mapbtn";
       el.setAttribute("aria-label", p.kind);
-      const { fresh, cls, style } = mark(p.id, !p.open, p.n);
+      const { fresh, cls, style } = mark(p.id, !p.open, p.n, [p.lng, p.lat]);
       add(p.lng, p.lat, el, <span className={cls} style={style}><span className={`pinm${p.open ? "" : " ok"}${fresh ? " fresh" : ""}`}><Picto kind={p.kind} size={18} /></span>{fresh && <Ripple />}</span>, p.id);
     }
-    if (intro || introduced.current || quiet) m.setPaintProperty("route", "line-opacity", 1);
-    if (intro) introduced.current = true;
-    (m.getSource("route") as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features: route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route } }] : [],
-    });
+    const src = m.getSource("route") as GeoJSONSource | undefined;
+    const setLine = (coords: [number, number][]) =>
+      src?.setData({ type: "FeatureCollection", features: coords.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } }] : [] });
+    // the route up to fraction f of its length
+    const partial = (f: number): [number, number][] => {
+      const goal = f * total, out: [number, number][] = [route[0]];
+      let run = 0;
+      for (let i = 0; i < seg.length; i++) {
+        if (run + seg[i] <= goal) { out.push(route[i + 1]); run += seg[i]; continue; }
+        const k = (goal - run) / (seg[i] || 1);
+        out.push([route[i][0] + (route[i + 1][0] - route[i][0]) * k, route[i][1] + (route[i + 1][1] - route[i][1]) * k]);
+        break;
+      }
+      return out;
+    };
+    cancelAnimationFrame(drawRaf.current);
+    if (intro && !quiet) {
+      introduced.current = true;
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / ROUTE_MS);
+        setLine(partial(t)); // constant speed, so each stop arrives exactly when the line reaches it
+        if (t < 1) drawRaf.current = requestAnimationFrame(step);
+      };
+      setLine([route[0]]);
+      drawRaf.current = requestAnimationFrame(step);
+    } else {
+      if (intro) introduced.current = true;
+      setLine(route);
+    }
     const pts: [number, number][] = [...plots.map((p) => [p.lng, p.lat] as [number, number]), ...pins.map((p) => [p.lng, p.lat] as [number, number])];
     if (!fitted.current && pts.length) {
       const b = new maplibregl.LngLatBounds();

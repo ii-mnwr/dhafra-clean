@@ -10,14 +10,21 @@ const CSS_FONTS: StampFonts = { mono: "var(--m)", sans: "var(--f)", ar: "var(--a
 export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed = 3 }: { lang: "en" | "ar"; plot: string; season: number; size?: number; fonts?: StampFonts; seed?: number }) {
   const id = useSvgId("st");
   const ar = lang === "ar";
-  const ring = ar ? `غادر نظيفاً · تل مريب · ليوا ${fmtNum(season, "ar").replace(/٬/g, "")} · غادر نظيفاً · ` : `LEFT CLEAN · TAL MOREEB · LIWA ${season} · `;
+  // Like a real rubber stamp: the top line follows the outer curve, the bottom line runs upright,
+  // left to right, along the inside of the lower curve.
+  const yr = ar ? fmtNum(season, "ar").replace(/٬/g, "") : String(season);
+  const top = ar ? "غادر نظيفاً · تل مريب" : "LEFT CLEAN · TAL MOREEB";
+  const bottom = ar ? `ليوا ${yr}` : `LIWA ${season}`;
   const face = (
     <>
       <circle cx="100" cy="100" r="93" strokeWidth="5" />
       <circle cx="100" cy="100" r="83" strokeWidth="1.6" />
       <circle cx="100" cy="100" r="57" strokeWidth="1.6" />
-      <text style={{ fontFamily: ar ? fonts.ar : fonts.mono }} fontSize={ar ? 14 : 13.5} fontWeight="600" fill="currentColor" stroke="none" letterSpacing={ar ? 0 : 2} direction="ltr">
-        <textPath href={`#${id}p`}>{ring}</textPath>
+      <text style={{ fontFamily: ar ? fonts.ar : fonts.mono }} fontSize={ar ? 14 : 12.5} fontWeight="600" fill="currentColor" stroke="none" letterSpacing={ar ? 0 : 1.5} direction="ltr" textAnchor="middle">
+        <textPath href={`#${id}t`} startOffset="50%">{top}</textPath>
+      </text>
+      <text style={{ fontFamily: ar ? fonts.ar : fonts.mono }} fontSize={ar ? 14 : 12.5} fontWeight="600" fill="currentColor" stroke="none" letterSpacing={ar ? 0 : 1.5} direction="ltr" textAnchor="middle">
+        <textPath href={`#${id}b`} startOffset="50%">{bottom}</textPath>
       </text>
       <path d="M52 116 C70 100 84 76 102 74 C118 74 128 96 150 116" strokeWidth="3" />
       <path d="M60 116 C76 106 88 92 100 92 C114 92 126 106 142 116" strokeWidth="1.5" />
@@ -33,7 +40,9 @@ export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed 
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={ar ? `ختم: ${plot} نظيف` : `Stamp: ${plot} clean`} style={{ display: "block", overflow: "visible" }}>
       <defs>
-        <path id={`${id}p`} d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
+        {/* top: clockwise over the top, glyphs standing outward; bottom: left to right under the bottom, glyphs standing inward */}
+        <path id={`${id}t`} d="M30,100 A70,70 0 0,1 170,100" />
+        <path id={`${id}b`} d="M21,100 A79,79 0 0,0 179,100" />
         <filter id={`${id}f`} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed={seed * 3} result="grain" />
           <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed={seed * 7} result="blot" />

@@ -1,4 +1,4 @@
-import type { PinKind } from "@/lib/store";
+import type { PinKind } from "@/lib/constants";
 
 // Crew pictograms on one 24 px grid, 2 px square-ended stroke (after Otl Aicher's Munich 1972 set).
 // They must read without words, from the cab of a truck.

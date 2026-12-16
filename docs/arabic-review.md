@@ -63,6 +63,7 @@ Known open questions:
 - [ ] `stampNow`: اختمها الآن
 - [ ] `shareCard`: بطاقة للمشاركة
 - [ ] `undoStamp`: تراجع عن الختم
+- [ ] `undoUntil`: تراجع، حتى {time}  (quiet line under Done on the success screen, added round 3)
 - [ ] `until`: حتى {time}
 - [ ] `forget`: احذفها من هذا الهاتف
 - [ ] `confirmForget`: حذف هذه البطاقة من هذا الهاتف؟ يبقى سجل الموقع لدى الفرق.

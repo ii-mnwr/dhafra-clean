@@ -6,10 +6,10 @@ import { AppFoot, TopBar } from "@/components/TopBar";
 import { Pass } from "@/components/v4/Pass";
 import { Tilt } from "@/components/v4/Tilt";
 import { useI18n, fill } from "@/lib/i18n";
-import { cleanSeasons, readPasses, removePass, savePass, type Pass as PassRec } from "@/lib/passes";
+import { cleanSeasons, readPasses, removePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
 import { areaName } from "@/lib/areas";
 import { fmtTime, sep } from "@/lib/fmt";
-import { UNDO_MS } from "@/lib/store";
+import { UNDO_MS } from "@/lib/constants";
 
 // The pass wallet: every pass this phone has kept. Nothing here needs an account.
 export default function Wallet() {
@@ -21,11 +21,8 @@ export default function Wallet() {
   const list: PassRec[] | null = mounted ? readPasses() : null;
   const reload = () => { setVersion((v) => v + 1); touchNow(); };
 
-  async function undoStamp(p: PassRec) {
-    const r = await fetch(`/api/checkouts/${p.checkoutId}`, { method: "DELETE", headers: { "x-undo-token": p.checkoutToken ?? "" } }).catch(() => null);
-    if (!r || (!r.ok && r.status !== 404)) return setMsg(t.failed);
-    if (p.inAt) savePass({ ...p, outAt: undefined, clean: undefined, checkoutId: undefined, checkoutToken: undefined });
-    else removePass(p.id);
+  async function undo(p: PassRec) {
+    if ((await undoStamp(p)) === false) return setMsg(t.failed);
     setMsg(t.undone);
     reload();
   }
@@ -70,7 +67,7 @@ export default function Wallet() {
                 )}
                 {p.outAt && p.clean && <Link className="btn" href={`/pass/share?id=${p.id}`}>{t.shareCard}</Link>}
                 {canUndoOut && p.clean && (
-                  <button className="lnk" onClick={() => undoStamp(p)}>{t.undoStamp}{sep(lang)}{fill(t.until, { time: fmtTime(p.outAt! + UNDO_MS, lang) })}</button>
+                  <button className="lnk" onClick={() => undo(p)}>{t.undoStamp}{sep(lang)}{fill(t.until, { time: fmtTime(p.outAt! + UNDO_MS, lang) })}</button>
                 )}
                 {canUndoIn && (
                   <button className="lnk" onClick={() => undoCheckin(p)}>{t.undoCheckin}{sep(lang)}{fill(t.until, { time: fmtTime(p.inAt! + UNDO_MS, lang) })}</button>

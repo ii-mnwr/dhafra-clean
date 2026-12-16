@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { OUTBOX_EVENT } from "@/lib/outbox";
 import { touchNow, useMounted, useNow } from "@/lib/hooks";
 import { AppFoot, TopBar } from "@/components/TopBar";
 import { Pass } from "@/components/v4/Pass";
@@ -20,6 +21,12 @@ export default function Wallet() {
   const now = useNow();
   const list: PassRec[] | null = mounted ? readPasses() : null;
   const reload = () => { setVersion((v) => v + 1); touchNow(); };
+  // A stamp saved with no signal shows "waiting" until the outbox sends it.
+  useEffect(() => {
+    const on = () => setVersion((v) => v + 1);
+    window.addEventListener(OUTBOX_EVENT, on);
+    return () => window.removeEventListener(OUTBOX_EVENT, on);
+  }, []);
 
   async function undo(p: PassRec) {
     if ((await undoStamp(p)) === false) return setMsg(t.failed);
@@ -53,7 +60,7 @@ export default function Wallet() {
       <div style={{ display: "grid", gap: 40, marginTop: 24 }}>
         {list?.map((p) => {
           const open = !!p.inAt && !p.outAt;
-          const canUndoOut = !!p.outAt && !!p.checkoutToken && now - p.outAt < UNDO_MS;
+          const canUndoOut = !!p.outAt && (!!p.checkoutToken || !!p.pending) && now - p.outAt < UNDO_MS;
           const canUndoIn = open && !!p.checkinToken && now - (p.inAt ?? 0) < UNDO_MS;
           return (
             <section key={p.id} aria-label={p.plot}>
@@ -65,6 +72,7 @@ export default function Wallet() {
                     <Link className="lnk" style={{ margin: 0 }} href={`/p/${p.plot}`}>{t.stampNow}</Link>
                   </p>
                 )}
+                {p.pending && <p className="note" role="status" style={{ margin: 0 }}>{t.savedOffline}</p>}
                 {p.outAt && p.clean && <Link className="btn" href={`/pass/share?id=${p.id}`}>{t.shareCard}</Link>}
                 {canUndoOut && p.clean && (
                   <button className="lnk" onClick={() => undo(p)}>{t.undoStamp}{sep(lang)}{fill(t.until, { time: fmtTime(p.outAt! + UNDO_MS, lang) })}</button>

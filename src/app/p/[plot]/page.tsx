@@ -8,7 +8,8 @@ import { Picto } from "@/components/v4/Picto";
 import { Stamp } from "@/components/v4/Stamp";
 import { Dune } from "@/components/v4/Dune";
 import { fill, useI18n } from "@/lib/i18n";
-import { getLocation, maybeLocation, post, type Checkin, type Checkout } from "@/lib/api";
+import { getLocation, maybeLocation, send, type Checkin, type Checkout } from "@/lib/api";
+import { queue } from "@/lib/outbox";
 import { cleanSeasons, newPass, openPassFor, removePass, savePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
 import { UNDO_MS } from "@/lib/constants";
 import { areaName } from "@/lib/areas";
@@ -67,6 +68,7 @@ export default function PlotPage() {
   const [checks, setChecks] = useState([false, false, false]);
   const [nudge, setNudge] = useState(false);
   const [prevStamp, setPrevStamp] = useState<Checkout | null>(null);
+  const [early, setEarly] = useState(false);
   const loc = useRef<Promise<{ lat: number; lng: number } | null> | null>(null);
 
   // Repeat notice: someone already stamped this plot after this camp arrived (or in the last 3 days, without a pass).
@@ -103,9 +105,10 @@ export default function PlotPage() {
     setBusy(true);
     setErr("");
     const l = await maybeLocation(4000);
-    const d = await post<{ checkin: Checkin; token: string }>("/api/checkins", { plot, people, ...(l ?? {}) });
+    const r = await send<{ checkin: Checkin; token: string }>("/api/checkins", { plot, people, ...(l ?? {}) });
     setBusy(false);
-    if (!d) return setErr(t.failed);
+    if (!r.ok) return setErr(r.why === "busy" ? t.busy : t.failed);
+    const d = r.data;
     const p: PassRec = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token };
     savePass(p);
     setPass(p);
@@ -138,11 +141,20 @@ export default function PlotPage() {
     setBusy(true);
     setErr("");
     const l = await Promise.race([loc.current ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
-    const d = await post<{ checkout: Checkout; token: string }>("/api/checkouts", { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) });
+    const body = { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) };
+    const r = await send<{ checkout: Checkout; token: string }>("/api/checkouts", body);
     setBusy(false);
-    if (!d) return setErr(t.failed);
-    const base = pass ?? newPass(plot!, d.checkout.t);
-    const p: PassRec = { ...base, outAt: d.checkout.t, clean: true, checkoutId: d.checkout.id, checkoutToken: d.token };
+    let p: PassRec;
+    if (r.ok) {
+      const d = r.data;
+      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: true, checkoutId: d.checkout.id, checkoutToken: d.token };
+      setEarly(!!d.checkout.early);
+    } else if (r.why === "offline") {
+      // No signal: the stamp is kept on this phone and sent when the signal is back, with this time.
+      const at = Date.now();
+      p = { ...(pass ?? newPass(plot!, at)), outAt: at, clean: true, pending: true };
+      queue("/api/checkouts", body, p.id);
+    } else return setErr(r.why === "busy" ? t.busy : t.failed);
     savePass(p);
     setPass(p);
     setMode("stamped");
@@ -159,6 +171,7 @@ export default function PlotPage() {
     setPass(r);
     setChecks([false, false, false]);
     setPrevStamp(null);
+    setEarly(false);
     setNote(t.undone);
     setMode("leave");
   }
@@ -184,8 +197,10 @@ export default function PlotPage() {
           <p className="when" style={{ margin: 0 }}>
             {t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
           </p>
+          {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.savedOffline}</p>}
+          {early && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.tooSoon}</p>}
           <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
-          {pass.checkoutToken && now - pass.outAt < UNDO_MS && (
+          {(pass.checkoutToken || pass.pending) && now - pass.outAt < UNDO_MS && (
             <button className="lnk dim" style={{ marginTop: 0 }} onClick={undoDone}>{fill(t.undoUntil, { time: fmtTime(pass.outAt + UNDO_MS, lang) })}</button>
           )}
         </div>

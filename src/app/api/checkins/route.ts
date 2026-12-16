@@ -1,16 +1,21 @@
 import { listCheckins, newId, newToken, normPlot, readLatLng, saveCheckin, type Checkin } from "@/lib/store";
+import { crewOnly, isCrew, tooMany } from "@/lib/guard";
 
 const pub = ({ token: _t, ...c }: Checkin) => c;
 
+// Crew only: check-ins carry each camp's place, head count and times.
 export async function GET(req: Request) {
+  if (!isCrew(req)) return crewOnly();
   const plot = normPlot(new URL(req.url).searchParams.get("plot"));
   let list = await listCheckins();
   if (plot) list = list.filter((c) => c.plot === plot);
   list.sort((a, b) => b.t - a.t);
-  return Response.json({ checkins: list.slice(0, 2000).map(pub) }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ checkins: list.map(pub) }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function POST(req: Request) {
+  const limited = await tooMany(req);
+  if (limited) return limited;
   const b = await req.json().catch(() => null);
   const plot = normPlot(b?.plot);
   if (!plot) return Response.json({ error: "plot" }, { status: 400 });

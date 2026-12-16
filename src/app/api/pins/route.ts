@@ -1,21 +1,29 @@
 import { listPins, newId, newToken, normPlot, PIN_KINDS, readLatLng, savePin, type Pin, type PinKind } from "@/lib/store";
+import { crewOnly, isCrew, tooMany } from "@/lib/guard";
 const pub = ({ token: _t, ...p }: Pin) => p;
 
-export async function GET() {
+// Crew only: pins carry places. The public page shows counts from /api/stats.
+export async function GET(req: Request) {
+  if (!isCrew(req)) return crewOnly();
   const pins = await listPins();
   pins.sort((a, b) => b.t - a.t);
   return Response.json({ pins: pins.map(pub) }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function POST(req: Request) {
+  const limited = await tooMany(req);
+  if (limited) return limited;
   const b = await req.json().catch(() => null);
   const plot = b?.plot ? normPlot(b.plot) : null;
+  if (b?.plot && !plot) return Response.json({ error: "plot" }, { status: 400 });
   const loc = readLatLng(b);
   if (!loc && !plot) return Response.json({ error: "location" }, { status: 400 });
   const kind: PinKind = [...PIN_KINDS, "plastic", "bulky", "other"].includes(b?.kind) ? b.kind : "other";
+  // A pin saved on a phone without signal is sent later with the time it was made (up to 48 hours back).
+  const now = Date.now(), at = Number(b?.at);
   const pin: Pin = {
     id: newId(),
-    t: Date.now(),
+    t: Number.isFinite(at) && at <= now && now - at <= 48 * 3600 * 1000 ? Math.round(at) : now,
     ...(loc ?? {}),
     kind,
     note: String(b?.note ?? "").slice(0, 200),

@@ -8,3 +8,5 @@ export const UNDO_MS = 30 * 60 * 1000;
 // The morning route: a check-in with no stamp for this many hours goes on it. One rule for the crew page,
 // the ledger and the public page.
 export const ROUTE_HOURS = 12;
+// A clean stamp sooner than this after the same phone's check-in is kept but not counted as clean.
+export const MIN_STAY_MS = 10 * 60 * 1000;

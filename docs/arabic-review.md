@@ -228,3 +228,16 @@ Changed 16 Dec 2026 (round 2): `heroExample`, `emptyH`, `emptyP` were rewritten;
 - [ ] Language switch aria-label: التبديل إلى العربية
 - [ ] Dates and times come from Intl (ar-AE, Arabic-Indic digits): «الأربعاء، ١٦ ديسمبر», «٣:٣٢ م», relative times like «منذ ٥ دقائق».
 
+
+## Added for the final fixes (17 Dec 2026)
+
+- [ ] `savedOffline`: حُفظ على هذا الهاتف. سيُرسَل عند توفّر الإشارة.
+- [ ] `busy`: إرسال كثير من هذه الشبكة. حاول مجدداً بعد دقائق.
+- [ ] `tooSoon`: الختم خلال عشر دقائق من الوصول يُحفظ، لكنه لا يُحتسب نظيفاً.
+- [ ] `stampedEarly` (crew list): خُتم مبكراً جداً
+- [ ] `crewSignInFirst`: ادخل برمز الفريق لترى الجولة والبلاغات والمواقع.
+- [ ] `crewCodeHint` (changed): مطلوب لرؤية الجولة، وللإزالة وإعادة الفتح والحذف.
+- [ ] `noGpsTypePlot`: تعذّر تحديد الموقع. اكتب بدلاً منه رمز الموقع من أقرب لوحة.
+- [ ] `notInRegister` (plot signs): تُطبع الرموز المسجّلة فقط: {ranges}.
+- [ ] Ledger zero states (src/lib/landing.ts): `none` لا يوجد · `unstampedNoneP` موقع سُجّل الوصول إليه قبل أكثر من {h} ساعة ولم يُختم. جولة الصباح التالي خالية. · `underMin` أقل من دقيقة · `plotsNone` ولا موقع من أصل {b}
+- [ ] Ledger percentages now use «٪» in Arabic (were «%»).

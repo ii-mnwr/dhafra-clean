@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { ShareCard, shareCardPng } from "@/components/v4/ShareCard";
 import { useI18n } from "@/lib/i18n";
-import { cleanSeasons, getPass, type Pass } from "@/lib/passes";
+import { cleanSeasons, getPass, readPasses, type Pass } from "@/lib/passes";
 import { areaName } from "@/lib/areas";
 import type { Lang } from "@/lib/fmt";
 
@@ -13,7 +13,8 @@ function Share() {
   const { t, lang } = useI18n();
   const id = useSearchParams().get("id") ?? "";
   const mounted = useMounted();
-  const p: Pass | null | undefined = mounted ? getPass(id) : undefined;
+  // Without an id, the latest stamped pass on this phone.
+  const p: Pass | null | undefined = mounted ? (id ? getPass(id) : readPasses().filter((x) => x.outAt && x.clean).sort((a, b) => b.outAt! - a.outAt!)[0] ?? null) : undefined;
   const [cl, setCl] = useState<Lang | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");

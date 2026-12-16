@@ -22,13 +22,18 @@ export function resolveCheckins(checkins: Checkin[], checkouts: Checkout[]) {
   });
 }
 
+// A stamp counts as clean unless it came within MIN_STAY of the same phone's check-in (flagged "early").
+export const countsClean = (c: Checkout) => c.clean && !c.early;
+
 export type Ledger = {
   visits: number; // camps that used a plot this season (check-ins, plus check-outs that never checked in)
   clean: number; // of those, stamped clean or found clean by a crew
   unstamped: number; // checked in more than ROUTE_HOURS ago, no stamp, not walked by a crew
   medianClearMin: number | null; // litter pin to "cleared" by a crew
   areas: { en: string; ar: string; visits: number; clean: number }[];
-  latest: { plot: string; t: number; lat?: number; lng?: number } | null; // the most recent clean stamp, any season
+  // The most recent clean stamp, any season. Its place is rounded to about 100 m: the camp has left, and the
+  // public page needs the plot, not the people.
+  latest: { plot: string; t: number; lat?: number; lng?: number } | null;
 };
 
 export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], now = Date.now()): Ledger {
@@ -39,8 +44,8 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
   const linked = new Set(res.map((r) => r.out?.id).filter(Boolean));
   const loose = outs.filter((c) => !linked.has(c.id));
   const rows = [
-    ...res.map((r) => ({ plot: r.ci.plot, clean: !!(r.out?.clean || r.ci.clearedAt) })),
-    ...loose.map((c) => ({ plot: c.plot, clean: c.clean })),
+    ...res.map((r) => ({ plot: r.ci.plot, clean: !!((r.out && countsClean(r.out)) || r.ci.clearedAt) })),
+    ...loose.map((c) => ({ plot: c.plot, clean: countsClean(c) })),
   ];
   const unstamped = res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > ROUTE_HOURS * HOUR).length;
   const mins = pins
@@ -55,13 +60,24 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
     });
     return { en: a.en, ar: a.ar, visits: rs.length, clean: rs.filter((r) => r.clean).length };
   }).filter((a) => a.visits > 0);
-  const last = checkouts.filter((c) => c.clean).sort((a, b) => b.t - a.t)[0];
+  const last = checkouts.filter(countsClean).sort((a, b) => b.t - a.t)[0];
+  const r3 = (v?: number) => (v == null ? undefined : Math.round(v * 1000) / 1000);
   return {
     visits: rows.length,
     clean: rows.filter((r) => r.clean).length,
     unstamped,
     medianClearMin,
     areas,
-    latest: last ? { plot: last.plot, t: last.t, lat: last.lat, lng: last.lng } : null,
+    latest: last ? { plot: last.plot, t: last.t, lat: r3(last.lat), lng: r3(last.lng) } : null,
   };
+}
+
+// The public view of the morning route: plot codes and the day they checked in, nothing else
+// (no places, no head counts, no litter pins). The crew page has the full route.
+export function publicRoute(checkins: Checkin[], checkouts: Checkout[], now = Date.now()) {
+  return resolveCheckins(checkins, checkouts)
+    .filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t >= ROUTE_HOURS * HOUR)
+    .map((r) => ({ plot: r.ci.plot, t: r.ci.t }))
+    .sort((a, b) => a.t - b.t)
+    .slice(0, 4);
 }

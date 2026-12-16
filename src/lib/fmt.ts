@@ -19,6 +19,10 @@ export function fmtTime(t: number, l: Lang) {
 export function fmtNum(n: number, l: Lang) {
   return new Intl.NumberFormat(loc(l)).format(n);
 }
+// Percent with the sign each script uses: 42% and ٤٢٪.
+export function fmtPct(n: number, l: Lang) {
+  return `${fmtNum(n, l)}${l === "ar" ? "٪" : "%"}`;
+}
 export function fmtAgo(t: number, l: Lang, now = Date.now()) {
   const rtf = new Intl.RelativeTimeFormat(loc(l), { numeric: "auto" });
   const s = (t - now) / 1000;

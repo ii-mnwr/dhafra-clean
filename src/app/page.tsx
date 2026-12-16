@@ -11,10 +11,10 @@ import { HeroDune, HERO_ORIGIN } from "@/components/v4/HeroDune";
 import { Tilt } from "@/components/v4/Tilt";
 import { DICTS, fill, useI18n } from "@/lib/i18n";
 import { LANDING } from "@/lib/landing";
-import { usePoll, type Checkin, type Checkout, type Pin, type Stats } from "@/lib/api";
+import { usePoll, type Pin, type Stats } from "@/lib/api";
 import { areaName } from "@/lib/areas";
-import { HOUR, resolveCheckins, seasonOf } from "@/lib/season";
-import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
+import { HOUR, seasonOf } from "@/lib/season";
+import { fmtAgo, fmtDay, fmtNum, fmtPct, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { safePlot } from "@/lib/time";
 import { useNow } from "@/lib/hooks";
 import { PIN_KINDS, ROUTE_HOURS } from "@/lib/constants";
@@ -97,9 +97,6 @@ export default function Landing() {
   const T = DICTS[lang];
   const router = useRouter();
   const stats = usePoll<Stats>("/api/stats", 20000);
-  const cis = usePoll<{ checkins: Checkin[] }>("/api/checkins", 30000);
-  const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 30000);
-  const pins = usePoll<{ pins: Pin[] }>("/api/pins", 30000);
   const now = useNow();
   const [heroOn, setHeroOn] = useState(false);
   const [checks, setChecks] = useState([true, true, false]);
@@ -129,15 +126,12 @@ export default function Landing() {
   const demoView: PassView = { plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", lang), inAt: now ? now - 40 * HOUR : undefined, outAt: demoOn ? now : undefined, clean: demoOn ? true : undefined, past: [] };
   const shareView = (l: "en" | "ar"): PassView => ({ plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", l), outAt: now || undefined, clean: true, past: [] });
 
-  // The route right now, by the same rule as the crew page (ROUTE_HOURS), first four stops.
-  const stops = useMemo(() => {
-    const res = resolveCheckins(cis.data?.checkins ?? [], cos.data?.checkouts ?? []);
-    const s = [
-      ...res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t >= ROUTE_HOURS * HOUR).map((r) => ({ id: r.ci.id, plot: r.ci.plot as string | undefined, t: r.ci.t, kind: null as Pin["kind"] | null, lat: r.ci.lat, lng: r.ci.lng })),
-      ...(pins.data?.pins ?? []).filter((p) => p.status === "open").map((p) => ({ id: p.id, plot: p.plot, t: p.t, kind: p.kind, lat: p.lat, lng: p.lng })),
-    ];
-    return s.sort((a, b) => a.t - b.t);
-  }, [cis.data, cos.data, pins.data, now]);
+  // The route right now, by the same rule as the crew page (ROUTE_HOURS), first four stops. The public page gets
+  // plot codes only: where camps are, how many people, and litter pins stay on the crew page.
+  const stops: PreviewStop[] = useMemo(
+    () => (stats.data?.route ?? []).map((r) => ({ id: `${r.plot}-${r.t}`, plot: r.plot, t: r.t, kind: null })),
+    [stats.data],
+  );
 
   const lg = stats.data?.ledger;
   const rate = lg && lg.visits ? Math.round((lg.clean / lg.visits) * 100) : null;
@@ -298,10 +292,11 @@ export default function Landing() {
         {lg && lg.visits > 0 ? (
           <>
             <div className="ledger3 reveal r2">
-              <div><div className="d1" style={{ fontSize: 80 }}>{n(rate!)}%</div><p>{L.rateP}</p></div>
-              <div><div className="d1" style={{ fontSize: 80 }}>{n(lg.unstamped)}</div><p>{fill(L.unstampedP, { h: fmtNum(ROUTE_HOURS, lang) })}</p></div>
+              <div><div className="d1" style={{ fontSize: 80 }}>{fmtPct(rate!, lang)}</div><p>{L.rateP}</p></div>
+              {/* A lone zero in Arabic-Indic digits (٠) reads as a dot, so zero is said in words. */}
+              <div><div className="d1" style={{ fontSize: 80 }}>{lg.unstamped ? n(lg.unstamped) : L.none}</div><p>{fill(lg.unstamped ? L.unstampedP : L.unstampedNoneP, { h: fmtNum(ROUTE_HOURS, lang) })}</p></div>
               <div>
-                <div className="d1" style={{ fontSize: 80 }}>{lg.medianClearMin == null ? "—" : fill(L.min, { n: n(lg.medianClearMin) })}</div>
+                <div className="d1" style={{ fontSize: 80 }}>{lg.medianClearMin == null ? "—" : lg.medianClearMin < 1 ? L.underMin : fill(L.min, { n: n(lg.medianClearMin) })}</div>
                 <p>{lg.medianClearMin == null ? L.noMedian : L.medianP}</p>
               </div>
             </div>
@@ -312,9 +307,9 @@ export default function Landing() {
                   const pct = Math.round((a.clean / a.visits) * 100);
                   return (
                     <div className="area" key={a.en}>
-                      <span style={{ fontSize: 20 }}>{a[lang]}<small style={{ display: "block", fontSize: 16, color: "var(--goat-dim)" }}>{fill(L.plotsOf, { a: n(a.clean), b: n(a.visits) })}</small></span>
+                      <span style={{ fontSize: 20 }}>{a[lang]}<small style={{ display: "block", fontSize: 16, color: "var(--goat-dim)" }}>{fill(a.clean ? L.plotsOf : L.plotsNone, { a: n(a.clean), b: n(a.visits) })}</small></span>
                       <span>{pct > 85 && <WeaveRow w={172} />}</span>
-                      <span className="d1" style={{ fontSize: 40, textAlign: "end" }}>{n(pct)}%</span>
+                      <span className="d1" style={{ fontSize: 40, textAlign: "end" }}>{fmtPct(pct, lang)}</span>
                     </div>
                   );
                 })}

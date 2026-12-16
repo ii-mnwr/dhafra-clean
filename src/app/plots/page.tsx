@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useMounted } from "@/lib/hooks";
 import { TopBar } from "@/components/TopBar";
 import { Qr } from "@/components/v4/Qr";
-import { DICTS, useI18n } from "@/lib/i18n";
+import { DICTS, fill, useI18n } from "@/lib/i18n";
+import { canonPlot, registerRanges } from "@/lib/areas";
 
 const EN = DICTS.en, AR = DICTS.ar;
 
@@ -18,7 +19,9 @@ export default function Plots() {
   const base = useMounted() ? process.env.NEXT_PUBLIC_SITE_URL || location.origin : "";
   const a = Math.max(1, Math.floor(from)), b = Math.max(a, Math.floor(to));
   const pre = prefix.toUpperCase() || "TM";
-  const codes = Array.from({ length: Math.min(60, b - a + 1) }, (_, i) => `${pre}-${String(a + i).padStart(3, "0")}`);
+  const asked = Array.from({ length: Math.min(60, b - a + 1) }, (_, i) => `${pre}-${String(a + i).padStart(3, "0")}`);
+  // Only codes in the plot register: a sign for any other code would be refused when scanned.
+  const codes = asked.filter((c) => canonPlot(c) === c);
   return (
     <main className="screen wide">
       <div className="no-print">
@@ -35,6 +38,7 @@ export default function Plots() {
           <button className="btn" style={{ width: "auto", minHeight: 52, fontSize: 20, padding: "0 24px" }} onClick={() => print()}>{t.print}</button>
           <span className="dim">{codes.length} · max 60</span>
         </div>
+        {codes.length < asked.length && <p className="note" role="status" style={{ margin: "0 0 24px" }}>{fill(t.notInRegister, { ranges: registerRanges() })}</p>}
       </div>
       <div className={`signs${white ? " white" : ""}`}>
         {codes.map((c) => (

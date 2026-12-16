@@ -1,5 +1,6 @@
 "use client";
 import { seasonOf } from "./season";
+import { dropQueued } from "./outbox";
 
 // The plot pass lives on the phone only. Our server keeps the check-in and the stamp, never a name.
 export type Pass = {
@@ -14,6 +15,8 @@ export type Pass = {
   clean?: boolean; // true: stamped clean. false: checked out with something left for the crew.
   checkoutId?: string;
   checkoutToken?: string;
+  // Stamped with no signal: saved on this phone, waiting in the outbox to be sent.
+  pending?: boolean;
 };
 
 const KEY = "mc-passes";
@@ -64,14 +67,22 @@ export function newPass(plot: string, now = Date.now()): Pass {
 // Take a stamp back (within 30 minutes): the server forgets the check-out, and the pass on this phone
 // goes back to open (or away, if the camp never checked in). Returns the pass as it now is, or false.
 export async function undoStamp(p: Pass): Promise<Pass | null | false> {
-  if (!p.checkoutId) return false;
-  const r = await fetch(`/api/checkouts/${p.checkoutId}`, { method: "DELETE", headers: { "x-undo-token": p.checkoutToken ?? "" } }).catch(() => null);
-  if (!r || (!r.ok && r.status !== 404)) return false;
+  if (p.pending) {
+    // Never sent: take it out of the outbox; if it went out meanwhile, undo it on the server as usual.
+    if (!dropQueued(p.id)) {
+      const now = getPass(p.id);
+      if (now && !now.pending) return undoStamp(now);
+    }
+  } else {
+    if (!p.checkoutId) return false;
+    const r = await fetch(`/api/checkouts/${p.checkoutId}`, { method: "DELETE", headers: { "x-undo-token": p.checkoutToken ?? "" } }).catch(() => null);
+    if (!r || (!r.ok && r.status !== 404)) return false;
+  }
   if (!p.inAt) {
     removePass(p.id);
     return null;
   }
-  const open: Pass = { ...p, outAt: undefined, clean: undefined, checkoutId: undefined, checkoutToken: undefined };
+  const open: Pass = { ...p, outAt: undefined, clean: undefined, checkoutId: undefined, checkoutToken: undefined, pending: undefined };
   savePass(open);
   return open;
 }

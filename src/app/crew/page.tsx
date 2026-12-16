@@ -29,13 +29,14 @@ const dirUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?a
 export default function Crew() {
   const { t, lang } = useI18n();
   const S = sep(lang);
-  const pins = usePoll<{ pins: Pin[] }>("/api/pins", 8000);
-  const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 10000);
-  const cis = usePoll<{ checkins: Checkin[] }>("/api/checkins", 10000);
   const [code, setCode] = useState("");
   const [savedState, setSaved] = useState<string | null>(null);
   const mounted = useMounted();
   const saved = savedState ?? (mounted ? localStorage.getItem("mc-crew") ?? "" : "");
+  // Crew-only data: sent with the saved crew code, nothing is fetched before sign-in.
+  const pins = usePoll<{ pins: Pin[] }>("/api/pins", 8000, saved);
+  const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 10000, saved);
+  const cis = usePoll<{ checkins: Checkin[] }>("/api/checkins", 10000, saved);
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState("");
   const [sel, setSel] = useState<string | null>(null);
@@ -86,7 +87,7 @@ export default function Crew() {
     const r = await fetch("/api/crew", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => null);
     setChecking(false);
     if (r?.ok) { localStorage.setItem("mc-crew", code); setSaved(code); setCode(""); }
-    else setErr(r ? t.wrongCode : t.failed);
+    else setErr(!r ? t.failed : r.status === 429 ? t.busy : t.wrongCode);
   }
   function signOut() { localStorage.removeItem("mc-crew"); setSaved(""); }
 
@@ -139,7 +140,9 @@ export default function Crew() {
           {locBusy ? t.locating : t.sortNear}
         </button>
       </div>
-      {stops.length === 0 ? (
+      {!saved ? (
+        <p className="dim">{t.crewSignInFirst}</p>
+      ) : stops.length === 0 ? (
         <p className="dim">{t.routeEmpty}</p>
       ) : (
         <ol className="stops">
@@ -217,15 +220,16 @@ export default function Crew() {
         </div>
         <section style={{ minWidth: 0 }}>
           <div className="seg" role="tablist" aria-label={t.crew} style={{ marginBottom: 8 }}>
-            <button role="tab" id="tab-route" aria-controls="panel-route" aria-selected={tab === "route"} tabIndex={tab === "route" ? 0 : -1} onClick={() => setTab("route")} onKeyDown={onTabKey}>{t.routeTab}{S}{fmtNum(stops.length, lang)}</button>
+            <button role="tab" id="tab-route" aria-controls="panel-route" aria-selected={tab === "route"} tabIndex={tab === "route" ? 0 : -1} onClick={() => setTab("route")} onKeyDown={onTabKey}>{t.routeTab}{stops.length > 0 && <>{S}{fmtNum(stops.length, lang)}</>}</button>
             <button role="tab" id="tab-pins" aria-controls="panel-pins" aria-selected={tab === "pins"} tabIndex={tab === "pins" ? 0 : -1} onClick={() => setTab("pins")} onKeyDown={onTabKey}>{t.pinsTab}</button>
             <button role="tab" id="tab-plots" aria-controls="panel-plots" aria-selected={tab === "plots"} tabIndex={tab === "plots" ? 0 : -1} onClick={() => setTab("plots")} onKeyDown={onTabKey}>{t.plotsTab}</button>
           </div>
           <div role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden={tab !== "route"}>{tab === "route" && routeList}</div>
           <div role="tabpanel" id="panel-pins" aria-labelledby="tab-pins" hidden={tab !== "pins"}>
-          {tab === "pins" && (
+          {tab === "pins" && !saved && <p className="dim">{t.crewSignInFirst}</p>}
+          {tab === "pins" && saved && (
             <>
-              <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.openPins}{S}{fmtNum(openPins.length, lang)}</h2>
+              <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.openPins}{openPins.length > 0 && <>{S}{fmtNum(openPins.length, lang)}</>}</h2>
               {openPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{openPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
               <h2 className="h3" style={{ margin: "24px 0 0" }}>{t.clearedPins}</h2>
               {clearedPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{clearedPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
@@ -233,7 +237,8 @@ export default function Crew() {
           )}
           </div>
           <div role="tabpanel" id="panel-plots" aria-labelledby="tab-plots" hidden={tab !== "plots"}>
-          {tab === "plots" && (
+          {tab === "plots" && !saved && <p className="dim">{t.crewSignInFirst}</p>}
+          {tab === "plots" && saved && (
             <>
               <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.checkins}</h2>
               <ul className="stops">
@@ -243,7 +248,7 @@ export default function Crew() {
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{ci.plot}</b>
                       <span className="meta">
-                        {fmtParty(ci.people, lang)}{S}{out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
+                        {fmtParty(ci.people, lang)}{S}{out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) + (out.early ? `${S}${t.stampedEarly}` : "") : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
                       </span>
                     </div>
                     {saved && (
@@ -263,7 +268,7 @@ export default function Crew() {
                     <Marker clean={c.clean} />
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{c.plot}</b>
-                      <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.lat == null && `${S}${t.noLoc}`}</span>
+                      <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.early && `${S}${t.stampedEarly}`}{c.lat == null && `${S}${t.noLoc}`}</span>
                     </div>
                     {saved && <div className="acts"><button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button></div>}
                   </li>

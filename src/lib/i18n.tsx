@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { startOutbox } from "./outbox";
 
 // Every Arabic string here is listed in docs/arabic-review.md until a fluent reader signs it off.
 const en = {
@@ -41,6 +42,13 @@ const en = {
   leftSomething: "I had to leave something",
   alreadyStamped: "Someone stamped this plot {when}. If you are a different camp, stamp it too.",
   failed: "Could not send. Check your signal and try again.",
+  savedOffline: "Saved on this phone. It will send when you have signal.",
+  busy: "Too many sends from this network. Try again in a few minutes.",
+  tooSoon: "A stamp within 10 minutes of arriving is kept, but not counted as clean.",
+  stampedEarly: "stamped too soon",
+  crewSignInFirst: "Sign in with the crew code to see the route, the pins and the plots.",
+  noGpsTypePlot: "No location. Type the plot code from the nearest sign instead.",
+  notInRegister: "Only codes in the plot register print: {ranges}.",
   // done
   leftClean: "Left clean.",
   done: "Done",
@@ -108,7 +116,7 @@ const en = {
   pinsTab: "Pins",
   plotsTab: "Plots",
   crewCode: "Crew code",
-  crewCodeHint: "Needed to clear, reopen or remove.",
+  crewCodeHint: "Needed to see the route, and to clear, reopen or remove.",
   signIn: "Sign in",
   checking: "Checking…",
   wrongCode: "Wrong crew code.",
@@ -194,6 +202,13 @@ const ar: Dict = {
   leftSomething: "اضطررت لترك شيء",
   alreadyStamped: "خُتم هذا الموقع {when}. إن كنتم مخيماً آخر فاختموه أيضاً.",
   failed: "تعذّر الإرسال. تحقق من الإشارة وحاول مجدداً.",
+  savedOffline: "حُفظ على هذا الهاتف. سيُرسَل عند توفّر الإشارة.",
+  busy: "إرسال كثير من هذه الشبكة. حاول مجدداً بعد دقائق.",
+  tooSoon: "الختم خلال عشر دقائق من الوصول يُحفظ، لكنه لا يُحتسب نظيفاً.",
+  stampedEarly: "خُتم مبكراً جداً",
+  crewSignInFirst: "ادخل برمز الفريق لترى الجولة والبلاغات والمواقع.",
+  noGpsTypePlot: "تعذّر تحديد الموقع. اكتب بدلاً منه رمز الموقع من أقرب لوحة.",
+  notInRegister: "تُطبع الرموز المسجّلة فقط: {ranges}.",
   leftClean: "تُرك نظيفاً.",
   done: "تم",
   plotPass: "بطاقة الموقع",
@@ -254,7 +269,7 @@ const ar: Dict = {
   pinsTab: "البلاغات",
   plotsTab: "المواقع",
   crewCode: "رمز الفريق",
-  crewCodeHint: "مطلوب للإزالة وإعادة الفتح والحذف.",
+  crewCodeHint: "مطلوب لرؤية الجولة، وللإزالة وإعادة الفتح والحذف.",
   signIn: "دخول",
   checking: "جارٍ التحقق…",
   wrongCode: "رمز الفريق غير صحيح.",
@@ -324,6 +339,8 @@ function readNight() {
 export function Providers({ children }: { children: ReactNode }) {
   const lang = useSyncExternalStore(sub, readLang, () => "en" as const);
   const night = useSyncExternalStore(sub, readNight, () => false);
+  // Stamps and pins saved with no signal go out from any screen once the signal is back.
+  useEffect(() => startOutbox(), []);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";

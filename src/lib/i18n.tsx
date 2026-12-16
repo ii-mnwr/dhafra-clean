@@ -164,6 +164,8 @@ const en = {
   signOut1: "Leaving? Scan to get it stamped.",
   // upgrades (17 Dec): pledge, crew checks, pins coming back, the local norm
   pledge: "I'll leave it as I found it.",
+  pledgeHint: "Your stamp lands here when you leave.",
+  leftAsFound: "Left as found.",
   crewMark: "Checked by the crew",
   pinsH: "Your pins",
   pinOpen: "With the crew · pinned {when}",
@@ -334,6 +336,8 @@ const ar: Dict = {
   signIn1: "وصلت؟ امسح الرمز لتحصل على بطاقة موقعك.",
   signOut1: "مغادر؟ امسح الرمز لتُختم نظيفة.",
   pledge: "سأتركه كما وجدته.",
+  pledgeHint: "يقع ختمك هنا عند المغادرة.",
+  leftAsFound: "تُرك كما وُجد.",
   crewMark: "تحقّق منه الفريق",
   pinsH: "بلاغاتك",
   pinOpen: "لدى الفريق، أُبلغ عنه {when}",

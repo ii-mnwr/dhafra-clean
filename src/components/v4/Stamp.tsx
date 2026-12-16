@@ -9,6 +9,9 @@ const CSS_FONTS: StampFonts = { mono: "var(--m)", sans: "var(--f)", ar: "var(--a
 
 export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed = 3 }: { lang: "en" | "ar"; plot: string; season: number; size?: number; fonts?: StampFonts; seed?: number }) {
   const id = useSvgId("st");
+  // Small stamps (on the pass, 120–148 px) keep more of their ink: thin strokes lose too much to grain at
+  // that size, and the ink must read at 3:1 or more on card stock, day and night.
+  const dense = size <= 160;
   const ar = lang === "ar";
   // Like a real rubber stamp: the top line follows the outer curve, the bottom line runs upright,
   // left to right, along the inside of the lower curve.
@@ -47,8 +50,8 @@ export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed 
           <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed={seed * 3} result="grain" />
           <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed={seed * 7} result="blot" />
           <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="rough" />
-          <feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.55" result="ga" />
-          <feColorMatrix in="blot" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.1" result="ba" />
+          <feColorMatrix in="grain" values={dense ? "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.75" : "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.55"} result="ga" />
+          <feColorMatrix in="blot" values={dense ? "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 2.2" : "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.1"} result="ba" />
           <feComposite in="ga" in2="ba" operator="arithmetic" k1="1" result="mask" />
           <feComposite in="rough" in2="mask" operator="in" />
         </filter>
@@ -56,7 +59,7 @@ export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed 
         <linearGradient id={`${id}g`} x1="0" y1="1" x2="1" y2="0">
           <stop offset="0" stopColor="#fff" />
           <stop offset=".6" stopColor="#fff" stopOpacity=".9" />
-          <stop offset="1" stopColor="#fff" stopOpacity=".62" />
+          <stop offset="1" stopColor="#fff" stopOpacity={dense ? ".88" : ".62"} />
         </linearGradient>
         <mask id={`${id}m`}>
           <rect width="200" height="200" fill={`url(#${id}g)`} />

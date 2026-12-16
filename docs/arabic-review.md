@@ -246,7 +246,9 @@ Changed 16 Dec 2026 (round 2): `heroExample`, `emptyH`, `emptyP` were rewritten;
 
 Pledge, crew checks, pins coming back, the problem line, the local norm.
 
-- [ ] `pledge` (inside the empty stamp outline on the pass): سأتركه كما وجدته.
+- [ ] `pledge` (pledge row on the pass, beside the empty stamp outline): سأتركه كما وجدته.
+- [ ] `pledgeHint` (caption under the pledge): يقع ختمك هنا عند المغادرة.
+- [ ] `leftAsFound` (the row once stamped): تُرك كما وُجد.
 - [ ] `crewMark` (quiet line on a pass a crew checked clean): تحقّق منه الفريق
 - [ ] `pinsH` (My passes): بلاغاتك
 - [ ] `pinOpen`: لدى الفريق، أُبلغ عنه {when}

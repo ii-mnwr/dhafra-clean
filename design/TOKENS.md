@@ -95,8 +95,8 @@ No motion loops. Nothing over about 600 ms except the stamp sequence and the wea
 
 ## Upgrades (17 Dec 2026)
 
-- **Stamp place on the full pass:** the stamp now sits in the "Checked out" field (120 px), a cancellation over the exit, clear of the plot code. The hero's compact pass keeps the 148 px stamp over the code.
-- **Pledge outline:** goat hair dim (`--goat-dim`, 9.0:1 on card), 1.5 px, dash 5/5, the pledge inside in Plex Mono 12 / Plex Sans Arabic 16. Shown only on passes that checked in.
+- **Pledge row (full pass):** a row between the plot header and the dates. The pledge in the pass sans at 18 px (Arabic 20), a 14 px caption (Arabic 16) in `--goat-dim`, and a 144 px slot holding a 120 px dashed outline (`--goat-dim`, 1.5 px, dash 5/5) with 12 px clear on every side. The stamp (120 px) lands in that outline and the row then reads "Left as found." Passes that never checked in get the row only once stamped ("Left clean."). Nothing on the pass overlaps text; the lifecycle test checks it. The hero's compact pass keeps the 148 px stamp over the code.
+- **Stamp ink on the pass:** stamps of 160 px or less keep more ink (lighter grain, pressure falling to 88% not 62%), so the ghaf ink reads at about 5:1 on card stock by day and by night. The night pass uses the same `--ghaf` ink as day (the pass is card stock in both themes).
 - **"Checked by the crew":** ghaf (`--ghaf`) on card stock, 12 px mono / 16 px Arabic, with a 16 px ringed tick. Status colour only (signal token), never an item colour.
 - **Crew check:** "Checked clean" fills with `--sig-clean`, "Not clean" is outlined in `--sig-litter`. No new hues.
 

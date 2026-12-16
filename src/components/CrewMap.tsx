@@ -5,6 +5,7 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Picto } from "@/components/v4/Picto";
+import { reduced } from "@/lib/motion";
 import type { PinKind } from "@/lib/store";
 
 // Tal Moreeb dune, Liwa
@@ -18,6 +19,25 @@ const NIGHT = { "raster-brightness-max": 0.3, "raster-saturation": -0.6, "raster
 // The night map: Esri imagery dimmed to moonlight, the real contours of the dune on top, plots as crest
 // squares that turn ghaf green when stamped, and litter pins with the crew pictograms.
 // It stays the night map in both themes: crest and ghaf markers need the dimmed ground to read.
+// Two contour rings drawn like the dune's own lines, not perfect circles.
+function ring(r: number, seed: number) {
+  let d = "";
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const k = 1 + 0.08 * (Math.sin(2 * a + seed) * 0.6 + Math.sin(3 * a + seed * 2) * 0.4);
+    d += `${i ? "L" : "M"}${(60 + Math.cos(a) * r * k).toFixed(1)} ${(60 + Math.sin(a) * r * k * 0.82).toFixed(1)}`;
+  }
+  return d + "Z";
+}
+function Ripple() {
+  return (
+    <svg className="ripple" width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+      <path d={ring(36, 1)} style={{ "--k": 0 } as React.CSSProperties} />
+      <path d={ring(52, 2.4)} style={{ "--k": 1 } as React.CSSProperties} />
+    </svg>
+  );
+}
+
 export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
   plots: MapPlot[];
   pins: MapPin[];
@@ -30,6 +50,8 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<{ m: maplibregl.Marker; root: Root }[]>([]);
   const fitted = useRef(false);
+  const introduced = useRef(false);
+  const was = useRef(new Map<string, boolean>()); // last known "clean" per marker, to see a change happen
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const sel = useRef(onSelect);
@@ -62,7 +84,7 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
             { id: "sat", type: "raster", source: "sat", paint: NIGHT },
             { id: "topo", type: "line", source: "topo", filter: ["==", ["get", "idx"], 0], paint: { "line-color": "#EADBC0", "line-opacity": 0.2, "line-width": 1 } },
             { id: "topo-idx", type: "line", source: "topo", filter: ["==", ["get", "idx"], 1], paint: { "line-color": "#EADBC0", "line-opacity": 0.42, "line-width": 1.5 } },
-            { id: "route", type: "line", source: "route", paint: { "line-color": "#E2A65B", "line-width": 2.5, "line-dasharray": [3, 3] } },
+            { id: "route", type: "line", source: "route", paint: { "line-color": "#E2A65B", "line-width": 2.5, "line-dasharray": [3, 3], "line-opacity": 0, "line-opacity-transition": { duration: 400, delay: 0 } } },
           ],
         },
       });
@@ -95,18 +117,33 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
       markers.current.push({ m: new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(m), root });
     };
     // Every marker is a 44 px target; the visible mark inside stays small.
+    // Motion: on first load the route stops arrive in route order, 70 ms apart, and the dashed line fades in
+    // (400 ms). A marker that turns clean while watched sends out two contour rings (480 ms, 70 ms apart).
+    const intro = !introduced.current && [...plots, ...pins].some((p) => p.n);
+    const quiet = reduced();
+    // MapLibre owns the marker element's transform, so motion lives on an inner wrapper.
+    const mark = (id: string, clean: boolean, n?: number) => {
+      const fresh = was.current.get(id) === false && clean && !quiet;
+      was.current.set(id, clean);
+      const style = intro && n && !quiet ? ({ "--d": `${Math.min(n - 1, 8) * 70}ms` } as React.CSSProperties) : undefined;
+      return { fresh, cls: `mapin${style ? " intro" : ""}`, style };
+    };
     for (const p of plots) {
       const el = document.createElement("button");
       el.className = "mapbtn";
       el.setAttribute("aria-label", p.plot);
-      add(p.lng, p.lat, el, p.n ? <span className="mapmk num">{p.n}</span> : <i className={`mapmk${p.clean ? " ok" : ""}`} />, p.id);
+      const { fresh, cls, style } = mark(p.id, p.clean, p.n);
+      add(p.lng, p.lat, el, <span className={cls} style={style}>{p.n ? <span className="mapmk num">{p.n}</span> : <i className={`mapmk${p.clean ? " ok" : ""}${fresh ? " fresh" : ""}`} />}{fresh && <Ripple />}</span>, p.id);
     }
     for (const p of pins) {
       const el = document.createElement("button");
       el.className = "mapbtn";
       el.setAttribute("aria-label", p.kind);
-      add(p.lng, p.lat, el, <span className={`pinm${p.open ? "" : " ok"}`}><Picto kind={p.kind} size={18} /></span>, p.id);
+      const { fresh, cls, style } = mark(p.id, !p.open, p.n);
+      add(p.lng, p.lat, el, <span className={cls} style={style}><span className={`pinm${p.open ? "" : " ok"}${fresh ? " fresh" : ""}`}><Picto kind={p.kind} size={18} /></span>{fresh && <Ripple />}</span>, p.id);
     }
+    if (intro || introduced.current || quiet) m.setPaintProperty("route", "line-opacity", 1);
+    if (intro) introduced.current = true;
     (m.getSource("route") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route } }] : [],

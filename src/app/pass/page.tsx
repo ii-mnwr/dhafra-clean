@@ -4,6 +4,7 @@ import { useState } from "react";
 import { touchNow, useMounted, useNow } from "@/lib/hooks";
 import { AppFoot, TopBar } from "@/components/TopBar";
 import { Pass } from "@/components/v4/Pass";
+import { Tilt } from "@/components/v4/Tilt";
 import { useI18n, fill } from "@/lib/i18n";
 import { cleanSeasons, readPasses, removePass, savePass, type Pass as PassRec } from "@/lib/passes";
 import { areaName } from "@/lib/areas";
@@ -59,7 +60,7 @@ export default function Wallet() {
           const canUndoIn = open && !!p.checkinToken && now - (p.inAt ?? 0) < UNDO_MS;
           return (
             <section key={p.id} aria-label={p.plot}>
-              <Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} />
+              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
               <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
                 {open && (
                   <p style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>

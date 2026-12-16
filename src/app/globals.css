@@ -161,8 +161,12 @@ textarea.in { resize: vertical; }
 .info small { display: block; font-size: 16px; color: var(--ink-dim); font-weight: 400; margin-top: 4px; }
 
 /* ---------- the pass (card stock, both themes) ---------- */
-.pass { background: var(--card); color: var(--goat); position: relative; border-radius: 4px; width: 100%; }
+.pass { color: var(--goat); position: relative; border-radius: 4px; width: 100%; isolation: isolate; }
+.pass .pbg { position: absolute; inset: 0; z-index: -1; background: var(--card); border-radius: 4px;
+  -webkit-mask: radial-gradient(circle 6px at 0 48px, transparent 5.5px, #000 6px), radial-gradient(circle 6px at 100% 48px, transparent 5.5px, #000 6px);
+  -webkit-mask-composite: source-in; mask: radial-gradient(circle 6px at 0 48px, transparent 5.5px, #000 6px), radial-gradient(circle 6px at 100% 48px, transparent 5.5px, #000 6px); mask-composite: intersect; }
 .pass .fibre { position: absolute; inset: 0; border-radius: 4px; pointer-events: none; opacity: 0.5; mix-blend-mode: multiply; }
+.pass > *:not(.pbg):not(.stamp) { position: relative; }
 .pass .ph { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-family: var(--m); font-size: 12px; }
 .pass[lang="ar"] .ph { font-family: var(--a); font-size: 16px; }
 .pass .perf { height: 8px; color: var(--crest); }
@@ -188,21 +192,54 @@ textarea.in { resize: vertical; }
 .wrow { height: 12px; overflow: hidden; }
 .slot { height: 12px; position: relative; outline: 1px dashed var(--goat-dim); outline-offset: 1px; }
 .slot.filled { outline-color: transparent; }
-.slot .wrow { clip-path: inset(0 100% 0 0); }
-[dir="rtl"] .slot .wrow { clip-path: inset(0 0 0 100%); }
-.slot.filled .wrow { clip-path: inset(0 0 0 0); }
-.slot.anim .wrow { transition: clip-path 0.9s steps(16, end) 0.28s; }
+.slot .wrow { opacity: 0; }
+.slot.filled .wrow { opacity: 1; }
 .slot .wait { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 8px; font-size: 12px; color: var(--goat-dim); line-height: 1; white-space: nowrap; }
-.stamp { position: absolute; pointer-events: none; color: var(--ghaf); z-index: 3; top: 56px; inset-inline-end: -16px; transform: rotate(-8deg); --rot: -8deg; }
-.pass[dir="rtl"] .stamp { transform: rotate(8deg); --rot: 8deg; }
+
+/* ---------- motion: the stamp press (Apple Wallet research §6.6; design/TOKENS.md, Motion) ----------
+   0–90 ms     hover: the stamp appears 1.25× above the card, tilted 18° toward you (ease-out)
+   90–210 ms   strike: 1.25 → 0.96, tilt to 0, ease-in (the one place ease-in is right: it accelerates into the paper)
+   210–510 ms  settle: 0.96 → 1 on a spring (bounce 0.2, 300 ms); the card dips 2 px and recovers (bounce 0, 250 ms)
+   210–410 ms  ink: 0.85 → 1 with a 2.5% spread
+   260–820 ms  this season's row weaves in, one 4 px thread every 7 ms, in reading order */
+.stamp { position: absolute; pointer-events: none; color: var(--ghaf); z-index: 3; top: 56px; inset-inline-end: -16px; transform: rotate(-8deg); perspective: 600px; }
+.pass[dir="rtl"] .stamp { transform: rotate(8deg); }
 .pass.compact .stamp { top: 40px; }
 .stamp.wait { opacity: 0; }
-.stamp.land { animation: land 0.44s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
-@keyframes land {
-  0% { opacity: 0; transform: scale(1.8) rotate(-24deg); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: scale(1) rotate(var(--rot, -8deg)); }
+.press { transform-origin: 50% 55%; }
+.press.land { animation: press 510ms both; }
+.press.land .ink { animation: bleed 200ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
+@keyframes press {
+  0% { opacity: 0; transform: rotateX(18deg) scale(1.25); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  17.6% { opacity: 1; transform: rotateX(18deg) scale(1.25); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0); }
+  41.2% { transform: rotateX(0deg) scale(0.96); animation-timing-function: linear(0, 0.33 12%, 0.62 24%, 0.84 36%, 0.97 48%, 1.03 58%, 1.045 66%, 1.03 76%, 1.01 86%, 1); }
+  100% { opacity: 1; transform: rotateX(0deg) scale(1); }
 }
+@keyframes bleed { from { opacity: 0.85; transform: scale(0.975); } to { opacity: 1; transform: scale(1); } }
+/* the stamp's shadow on the card: goat hair at up to 16%, darkest at the strike */
+.stamp-shadow { position: absolute; left: 18%; top: 22%; width: 72%; height: 72%; border-radius: 50%; background: var(--goat); opacity: 0; animation: shadow 260ms linear both; }
+@keyframes shadow { 0% { opacity: 0; transform: scale(1.2); } 80% { opacity: 0.1; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1); } }
+.pass.pressing { animation: dip 250ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
+@keyframes dip { 0% { transform: none; } 30% { transform: translateY(2px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  /* a simple fade to the stamped state: no scale, no tilt, no dip */
+  .press.land { animation: fadein 150ms ease both !important; animation-duration: 150ms !important; }
+  .press.land .ink, .pass.pressing, .stamp-shadow { animation: none !important; }
+}
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.weaving .wc { transform-box: fill-box; animation: thread 180ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(260ms + var(--i) * 7ms); }
+@keyframes thread { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* the pass in the hand: tilt and shade (Tilt.tsx) */
+.tilt { touch-action: pan-y; }
+.tilt-card { position: relative; transform-style: preserve-3d; will-change: transform; }
+/* paper sheen: a soft warm light on the card stock (white at 35%, soft-light), never a glow; it moves 2.5× the card */
+.tilt-sheen { position: absolute; inset: 0; border-radius: 4px; pointer-events: none; opacity: 0; mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgb(255 255 255 / 0.35), transparent 45%); }
+
+/* press feedback on every button: on press, not on release */
+.btn:not(:disabled):active, .clr:not(:disabled):active, .kind:active, .chk:not(:disabled):active .bx { transform: scale(0.97); }
+.btn, .clr, .kind, .chk .bx { transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 0.15s ease, color 0.15s ease; }
 
 /* ---------- success: the plot, the stamp, done ---------- */
 .done { min-height: 100svh; display: flex; flex-direction: column; max-width: 480px; margin-inline: auto; }
@@ -212,13 +249,8 @@ textarea.in { resize: vertical; }
 .dune .dl { stroke-opacity: 0.12; stroke-width: 1; }
 .dune .di { stroke-opacity: 0.22; stroke-width: 1.5; }
 .done .dplot { position: absolute; width: 16px; height: 16px; background: var(--stamp-ink); outline: 2px solid var(--dune-ground); left: calc(50% - 8px); top: 78%; }
-.done .dstamp { position: absolute; left: 50%; top: 44%; color: var(--stamp-ink); transform: translate(-50%, -50%) rotate(-8deg); }
-.done .dstamp.land { animation: land2 0.44s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
-@keyframes land2 {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6) rotate(-24deg); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-8deg); }
-}
+.done .dstamp { position: absolute; left: 50%; top: 44%; color: var(--stamp-ink); transform: translate(-50%, -50%) rotate(-8deg); perspective: 700px; }
+.done .ground.pressing { animation: dip 250ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
 .done .low { background: var(--ground); padding: 32px 24px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); }
 .done .low .when { font-size: 20px; }
 
@@ -246,6 +278,14 @@ textarea.in { resize: vertical; }
 .pinm { width: 28px; height: 28px; display: grid; place-items: center; background: var(--sig-litter-d); color: var(--sky); flex: none; }
 .pinm.ok { background: var(--sig-clean-d); }
 .mapbtn { width: 44px; height: 44px; display: grid; place-items: center; background: transparent; cursor: pointer; }
+.mapin { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
+.mapin.intro { animation: stopin 300ms cubic-bezier(0.23, 1, 0.32, 1) var(--d, 0ms) both; }
+@keyframes stopin { from { opacity: 0; transform: translateY(-8px) scale(0.6); } to { opacity: 1; transform: none; } }
+.fresh { animation: greenin 300ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes greenin { from { opacity: 0.3; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+.ripple { position: absolute; left: 50%; top: 50%; margin: -60px 0 0 -60px; pointer-events: none; overflow: visible; }
+.ripple path { fill: none; stroke: var(--ghaf-moon); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ripple 480ms cubic-bezier(0.23, 1, 0.32, 1) calc(var(--k) * 70ms) both; }
+@keyframes ripple { from { opacity: 0.9; transform: scale(0.25); } to { opacity: 0; transform: scale(1); } }
 .mapmk { display: block; width: 14px; height: 14px; background: var(--sig-open); outline: 2px solid var(--sky); }
 .mapmk.ok { background: var(--sig-clean-d); }
 .mapmk.num { width: 28px; height: 28px; display: grid; place-items: center; color: var(--goat); font: 700 16px/1 var(--f); }
@@ -259,7 +299,7 @@ textarea.in { resize: vertical; }
 .stopr .mk { outline: 2px solid var(--ink); outline-offset: 0; }
 .stopr .acts { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .stopr.sel { outline: 2px solid var(--sig-open); outline-offset: 4px; }
-.clr { min-height: 44px; font-size: 16px; font-weight: 650; border: 1.5px solid var(--sig-clean); color: var(--sig-clean); padding: 8px 12px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.15s ease, color 0.15s ease; }
+.clr { min-height: 44px; font-size: 16px; font-weight: 650; border: 1.5px solid var(--sig-clean); color: var(--sig-clean); padding: 8px 12px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 0.15s ease, color 0.15s ease; }
 .clr:hover { background: var(--sig-clean); color: var(--ground); }
 .clr.plain { border-color: var(--rule); color: var(--ink); }
 .clr.plain:hover { background: var(--ink); color: var(--ground); }
@@ -350,6 +390,30 @@ table.tok { border-collapse: collapse; margin-top: 40px; width: 100%; font-size:
 .codeform .in { flex: 1; min-width: 0; }
 .codeform .btn { width: auto; min-height: 52px; font-size: 20px; padding: 0 24px; flex: none; }
 
+/* hero layers (HeroDune.tsx) */
+.dune3d { position: absolute; inset: 0; }
+.dune3d .band, .dune3d .mosaic { position: absolute; }
+.dune3d [data-depth] { will-change: transform; }
+.plotlayer { position: absolute; inset: 0; }
+.hfoot { position: absolute; width: 16px; height: 16px; margin: -8px; outline: 1.5px solid rgba(234, 219, 192, 0.4); }
+.hplot { transition: background-color 0.4s ease, transform 500ms cubic-bezier(0.23, 1, 0.32, 1); }
+.hplot.ok { transform: translateY(-8px); }
+
+/* hero entrance, once per visit: lead, then support (choreograph: 80 ms steps, 500 ms each) */
+.enter { animation: rise 500ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.enter.e2 { animation-delay: 80ms; }
+.enter.e3 { animation-delay: 140ms; animation-duration: 420ms; }
+.enter.e4 { animation-delay: 200ms; animation-duration: 420ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* section entrances: linked to scroll, finished by the time the block is 40% in, never hidden at rest */
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  .reveal.r2 { animation-name: reveal2; animation-range: entry 5% entry 50%; }
+}
+@keyframes reveal { from { opacity: 0.35; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes reveal2 { from { opacity: 0.5; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
 @media (max-width: 1100px) {
   .sec { padding: 72px 24px; }
   .hero { grid-template-columns: 1fr; min-height: 0; padding: 0; }
@@ -377,5 +441,7 @@ table.tok { border-collapse: collapse; margin-top: 40px; width: 100%; font-size:
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
+  .reveal, .reveal.r2 { animation: none !important; }
+  .tilt-card, .dune3d [data-depth] { transform: none !important; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; animation-delay: 0s !important; }
 }

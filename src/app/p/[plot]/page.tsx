@@ -13,6 +13,8 @@ import { cleanSeasons, newPass, openPassFor, removePass, savePass, type Pass as 
 import { areaName } from "@/lib/areas";
 import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { useMounted, useNow } from "@/lib/hooks";
+import { hapticOnContact } from "@/lib/motion";
+import { Tilt } from "@/components/v4/Tilt";
 import { safePlot } from "@/lib/time";
 
 type Mode = "loading" | "arrive" | "arrived" | "leave" | "stamped" | "done";
@@ -143,6 +145,7 @@ export default function PlotPage() {
     savePass(p);
     setPass(p);
     setMode("stamped");
+    hapticOnContact();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(() => setMode("done"), reduce ? 1200 : 1800);
   }
@@ -151,11 +154,13 @@ export default function PlotPage() {
   if (mode === "done" && pass?.outAt)
     return (
       <main className="done">
-        <div className="ground">
+        <div className="ground pressing">
           <Dune />
           <i className="dplot" aria-hidden="true" />
-          <div className="dstamp land">
-            <Stamp lang={lang} plot={plot} season={pass.season} size={232} />
+          <div className="dstamp">
+            <div className="press land">
+              <div className="ink"><Stamp lang={lang} plot={plot} season={pass.season} size={232} /></div>
+            </div>
           </div>
           <div style={{ position: "absolute", top: 0, insetInline: 0, padding: "0 24px" }}>
             <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass.outAt, lang)}</span>} />
@@ -204,7 +209,7 @@ export default function PlotPage() {
           </>
         ) : (
           <>
-            <div style={{ marginTop: 16 }}><Pass v={view} lang={lang} /></div>
+            <div style={{ marginTop: 16 }}><Tilt><Pass v={view} lang={lang} /></Tilt></div>
             <div className="btn ok" role="status" style={{ marginTop: 24 }}><Tick />{t.passSaved}</div>
             <p style={{ margin: "12px 0 0", fontSize: lang === "ar" ? 20 : 16 }}>{t.passSavedHint}</p>
             {err && <p className="err" role="alert">{err}</p>}

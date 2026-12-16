@@ -74,7 +74,8 @@ export default function Crew() {
     for (const c of coList) if (!linked.has(c.id) && c.lat != null && c.lng != null) out.push({ id: c.id, plot: c.plot, lat: c.lat, lng: c.lng, clean: c.clean });
     return out;
   }, [resolved, coList, stops]);
-  const mapPins: MapPin[] = useMemo(() => pinList.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, kind: p.kind, lat: p.lat!, lng: p.lng!, open: p.status === "open" })), [pinList]);
+  const num = useMemo(() => new Map(stops.map((s, i) => [s.id, i + 1])), [stops]);
+  const mapPins: MapPin[] = useMemo(() => pinList.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, kind: p.kind, lat: p.lat!, lng: p.lng!, open: p.status === "open", n: num.get(p.id) })), [pinList, num]);
   const route: [number, number][] = useMemo(() => stops.filter((s) => s.lat != null && s.lng != null).map((s) => [s.lng!, s.lat!]), [stops]);
 
   async function signIn(e: React.FormEvent) {

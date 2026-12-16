@@ -59,8 +59,8 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
   const yr = (y: number) => (ar ? fmtNum(y, "ar").replace(/٬/g, "") : String(y));
   const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(sep(lang));
   return (
-    <div className={`pass${compact ? " compact" : ""}`} lang={lang} dir={ar ? "rtl" : "ltr"}>
-      <Fibre />
+    <div className={`pass${compact ? " compact" : ""}${stamped && animate ? " pressing" : ""}`} lang={lang} dir={ar ? "rtl" : "ltr"}>
+      <div className="pbg" aria-hidden="true"><Fibre /></div>
       <div className="ph">
         <span>{t.plotPass}</span>
         <span>{fill(t.liwa, { y: yr(v.season) })}</span>
@@ -92,14 +92,20 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
           <div className="rl">
             <span>{fill(t.liwa, { y: yr(v.season) })}</span>
             <div className={`slot${stamped ? " filled" : ""}${animate ? " anim" : ""}`} data-slot>
-              <div className="wrow"><WeaveRow w={232} seed={v.past.length * 3} /></div>
+              <div className="wrow"><WeaveRow w={232} seed={v.past.length * 3} weave={animate && stamped} rtl={ar} /></div>
               {!stamped && <span className="wait">{leftSome ? t.leftForCrew : t.wovenWhen}</span>}
             </div>
           </div>
         </div>
       </div>
-      <div className={`stamp${stamped ? (animate ? " land" : "") : " wait"}`} aria-hidden={!stamped}>
-        <Stamp lang={lang} plot={v.plot} season={v.season} size={148} />
+      {/* The press: the stamp comes down in 3D, squashes on contact, the ink spreads, the card dips. */}
+      <div className={`stamp${stamped ? "" : " wait"}`} aria-hidden={!stamped}>
+        {stamped && animate && <i className="stamp-shadow" aria-hidden="true" />}
+        <div className={`press${stamped && animate ? " land" : ""}`}>
+          <div className="ink">
+            <Stamp lang={lang} plot={v.plot} season={v.season} size={148} />
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -51,12 +51,44 @@ Functional text is never below 12 px; Arabic functional text never below 16 px.
 
 Base unit 4 px. All spacing, radius and type steps are multiples of 4 (radius 4 px on the pass only; everything else square).
 
+## Tints and shades (no new hues)
+
+Depth comes from the same materials at other strengths, never a new colour.
+
+| Tint | Material | Used for |
+|---|---|---|
+| sand at 16 / 22 / 30% (index lines 32 / 42 / 55%) | moonlit sand | Hero contour layers by height: low, middle, high dune. Higher ground is lighter and nearer. |
+| sand at 40%, 1.5 px outline | moonlit sand | The plot's footprint left on the ground when the stamped plot rises |
+| goat hair at 12% / 22% | goat-hair black | Contour lines on the success-screen dune |
+| goat hair at up to 10% | goat-hair black | The stamp's shadow on the card in the instant before the strike |
+| white at up to 35%, soft-light, behind 60% opacity | the light on card stock | The paper sheen when the pass is tilted. A reflection, not a hue; it follows the light at 2.5× the card's tilt. |
+
 ## Motion
 
-- Stamp lands: 0.44 s, `cubic-bezier(.2,.9,.25,1.15)`, from 1.8× and −24° to its resting −8°.
-- This season's weave row: clip reveal in 16 steps over 0.9 s, after a 0.28 s delay.
-- Leaving screen to success screen: 1.8 s after the stamp (1.2 s with reduced motion).
-- `prefers-reduced-motion: reduce` cuts every animation and transition to ~0. No `transition: all`.
+Values from `motion-rules`, `apple-design`, `choreograph` and the Apple Wallet research (§6.5–6.6). Only `transform` and `opacity` animate. Springs stay at bounce 0.15 or below; the stamp settle is the one exception, at 0.2 (Apple WWDC23: 0 default, 0.15 brisk, 0.3 bouncy, above 0.4 too much).
+
+| Motion | Spec | Reduced motion |
+|---|---|---|
+| Stamp hover | 0–90 ms: opacity 0 → 1 at scale 1.25, rotateX 18° under a 600 px perspective, ease-out `cubic-bezier(.23,1,.32,1)` | — |
+| Stamp strike | 90–210 ms: 1.25 → 0.96, rotateX → 0, ease-in `cubic-bezier(.5,0,.75,0)` (it accelerates into the paper) | — |
+| Stamp settle | 210–510 ms: 0.96 → 1, spring bounce 0.2 / 300 ms, written as a CSS `linear()` curve (peak 1.045 of the travel) | — |
+| Card dip | at 210 ms: translateY 2 px and back, 250 ms, bounce 0 | none |
+| Ink spread | at 210 ms: opacity 0.85 → 1 and scale 0.975 → 1, 200 ms ease-out | none |
+| Stamp shadow | 0–260 ms: goat hair 0 → 10% → 0, scale 1.2 → 0.9 | none |
+| Haptic | `navigator.vibrate(12)` at 210 ms (Android; iOS has none) | none |
+| Whole stamp | | 150 ms fade to the stamped state, no scale, tilt or dip |
+| Weave row | from 260 ms: one 4 px thread every 7 ms in reading order (right to left in Arabic), each 180 ms: opacity 0 → 1 and 3 px drop, ease-out. About 820 ms in all. | row shown complete |
+| Leaving → success screen | 1.8 s after the stamp (1.2 s with reduced motion) | |
+| Success screen | the same stamp press, the dune ground dips 2 px | fade |
+| Pass tilt | pointer or touch drag, ±6°, perspective 1000 px, critically damped follow (k 0.18 per frame ≈ response 0.3 s, bounce 0); flat again on leave. Phone tilt only after a tap (iOS permission); ±20° → ±6°, low-pass α 0.15, calibrated to the first reading. Listeners stop off screen and when the page is hidden. | flat, no listeners |
+| Hero dune | 4 layers (imagery 0.25, low 0.5, middle 0.75, high 1.0) and the plot (1.15) shift up to 32 × 20 px against the pointer; on phones they follow scroll (5% of scroll, first 640 px). Critically damped follow, k 0.12. The stamped plot rises 8 px off its footprint, 500 ms ease-out. | layers still |
+| Hero entrance (once per visit) | code, then "was left clean" +80 ms, lede +140 ms, pass +200 ms; each opacity + 12 px rise, 420–500 ms ease-out | none |
+| Section entrances | scroll-linked (`animation-timeline: view()`): headings from 35% opacity and 16 px, finished by 40% into view; the main visual from 50% and 24 px, finished by 50%. Never hidden at rest. | none |
+| Crew route intro | first load only: stops arrive in route order, 70 ms apart (capped at 8), each 300 ms opacity + scale 0.6 → 1; the dashed line fades in over 400 ms | shown at once |
+| Mark cleared on the map | the marker turns green (300 ms, scale 1.6 → 1) and sends two contour-shaped rings, 480 ms each, 70 ms apart | colour change only |
+| Button press | scale 0.97 on press, 150 ms ease-out, never on disabled | kept (no travel) |
+
+No motion loops. Nothing over about 600 ms except the stamp sequence and the weave row that belongs to it.
 
 ## The Done screen ground
 

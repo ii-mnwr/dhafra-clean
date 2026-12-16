@@ -10,14 +10,16 @@ Leave the dune the way you found it.
 Every winter, hundreds of thousands of people camp around Tal Moreeb for the Liwa International Festival (700,000+ visitors in the 2025–26 edition). Litter left at desert campsites is a problem that repeats every season: bags, bottles, charcoal and broken gear left behind when camps are struck, then found later by volunteers and crews searching the dunes. The official festival app covers the schedule, bookings and vendors, but has no waste feature. Evidence with sources: [docs/evidence-camp-litter.md](docs/evidence-camp-litter.md).
 
 ## What it does
-- **Camp check-out (campers, 30 seconds).** Each camp plot gets a printed sign with a QR code. When campers leave, they scan it and confirm three things: rubbish bagged and taken, fire out and ash covered, nothing buried or left. A woven band fills as they go, in the pattern of Al Sadu weaving. The plot then shows as clean on the crew map.
-- **Pin litter (anyone, 2 taps).** If something had to be left, or someone finds litter, they pick what it is and send their GPS location.
-- **Crew map (Tadweer or festival crews).** Live satellite map of the dunes with open litter pins, clean plots, directions to each pin, and "mark cleared". Needs a crew code.
-- **Plot signs.** Prints bilingual A6 QR signs for any range of plot codes.
-- Arabic and English, a night mode for use around the fire, no sign-up, works on any phone.
+- **Plot pass (campers, no sign-up).** Each camp plot has a printed crest-yellow sign with a QR code. On arrival, campers scan it and tap "Get my plot pass" (with a head count). The pass is saved on the phone.
+- **Leaving: three checks and a stamp.** Scan the sign again, confirm three things (rubbish bagged and taken, fire out and ash covered, nothing buried or left), and press "Stamp it clean". The stamp lands on the pass and this season is woven in as a sadu row. Seasons come only from stamps the phone holds. Campers who never checked in can still check out. Undo works for 30 minutes.
+- **"I had to leave something."** Pick what it is from six pictograms and send the GPS spot, or the plot code only if there is no GPS. The plot goes on the crews' morning route.
+- **Share card.** From the pass wallet, a 9:16 image in English or Arabic, shared with the Web Share API or saved.
+- **Crews.** A night map of the dune (Esri imagery and real contour lines) with plots and pictogram pins, and a morning route: plots checked in but not stamped for more than X hours, plus open pins, nearest first. Mark cleared, reopen and remove. Crews see plot codes only, never names.
+- **Plot signs.** Prints bilingual A6 signs for any range of plot codes, in one ink.
+- Arabic and English (right to left), day and night.
 
 ## How it shows the harm goes down
-Every number on the home page is live from the database: plots checked out, plots left clean, litter pins open, pins cleared by crews. Over a festival, the share of plots left clean and the time from pin to cleared are the measures.
+The "What we measure" section of the public page is live from the database: the share of used plots stamped clean this season (check-in gives the real total), plots checked in and never stamped, and the median time from a litter pin to "cleared". With no data yet it shows an empty state, never sample numbers. Design: `design/PHILOSOPHY.md`, `design/TOKENS.md`, `design/REFERENCE_LOCK.md`.
 
 ## How real people tested it
 See [docs/testing.md](docs/testing.md).

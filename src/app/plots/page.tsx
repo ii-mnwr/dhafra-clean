@@ -1,63 +1,53 @@
 "use client";
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import { useState } from "react";
+import { useMounted } from "@/lib/hooks";
 import { TopBar } from "@/components/TopBar";
-import { SaduRule } from "@/components/Sadu";
-import { useI18n } from "@/lib/i18n";
+import { Qr } from "@/components/v4/Qr";
+import { DICTS, useI18n } from "@/lib/i18n";
 
-const AR = { l1: "مغادر؟ سجّل خروجك نظيفاً.", l2: "امسح الرمز، ثلاث لمسات، ٣٠ ثانية." };
-const EN = { l1: "Leaving? Check out clean.", l2: "Scan, three taps, 30 seconds." };
+const EN = DICTS.en, AR = DICTS.ar;
 
+// Printable plot signs: the crest of the dune, goat-hair ink, both languages, a real QR to /p/CODE.
+// One ink on crest-yellow card (or white paper), so any print shop in Liwa can make more.
 export default function Plots() {
   const { t } = useI18n();
   const [prefix, setPrefix] = useState("TM");
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(8);
-  const [codes, setCodes] = useState<{ code: string; svg: string }[]>([]);
-
-  useEffect(() => {
-    const a = Math.max(1, Math.floor(from)), b = Math.max(a, Math.floor(to));
-    const n = Math.min(60, b - a + 1);
-    const pre = prefix.toUpperCase() || "TM";
-    const base = process.env.NEXT_PUBLIC_SITE_URL || location.origin;
-    const list = Array.from({ length: n }, (_, i) => `${pre}-${String(a + i).padStart(3, "0")}`);
-    Promise.all(
-      list.map(async (code) => ({
-        code,
-        svg: await QRCode.toString(`${base}/p/${code}`, { type: "svg", margin: 1, color: { dark: "#1b1712", light: "#ffffff" } }),
-      })),
-    ).then(setCodes);
-  }, [prefix, from, to]);
-
+  const [white, setWhite] = useState(false);
+  const base = useMounted() ? process.env.NEXT_PUBLIC_SITE_URL || location.origin : "";
+  const a = Math.max(1, Math.floor(from)), b = Math.max(a, Math.floor(to));
+  const pre = prefix.toUpperCase() || "TM";
+  const codes = Array.from({ length: Math.min(60, b - a + 1) }, (_, i) => `${pre}-${String(a + i).padStart(3, "0")}`);
   return (
-    <>
-      <TopBar back="/" />
-      <main className="wrap wide" style={{ paddingBlock: "20px 64px" }}>
-        <div className="no-print">
-          <h1 className="h1" style={{ fontSize: 36 }}>{t.printTitle}</h1>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", marginBottom: 20 }}>
-            <label>{t.prefix}<input className="in" value={prefix} onChange={(e) => setPrefix(e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 6))} style={{ width: 100 }} dir="ltr" /></label>
-            <label>{t.from}<input className="in" type="number" min={1} value={from} onChange={(e) => setFrom(+e.target.value || 1)} style={{ width: 90 }} /></label>
-            <label>{t.to}<input className="in" type="number" min={1} value={to} onChange={(e) => setTo(+e.target.value || 1)} style={{ width: 90 }} /></label>
-            <button className="chip" onClick={() => print()}>{t.print}</button>
-            <span className="small muted">{codes.length} · max 60</span>
-          </div>
+    <main className="screen wide">
+      <div className="no-print">
+        <TopBar home />
+        <h1 className="d1" style={{ fontSize: 56, margin: "8px 0 0" }}>{t.printTitle}</h1>
+        <p className="dim" style={{ margin: "8px 0 0" }}>{t.printHint}</p>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", margin: "16px 0 24px" }}>
+          <label className="small">{t.prefix}<input className="in" value={prefix} onChange={(e) => setPrefix(e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 6))} style={{ width: 104, display: "block" }} dir="ltr" /></label>
+          <label className="small">{t.from}<input className="in" type="number" min={1} value={from} onChange={(e) => setFrom(+e.target.value || 1)} style={{ width: 96, display: "block" }} /></label>
+          <label className="small">{t.to}<input className="in" type="number" min={1} value={to} onChange={(e) => setTo(+e.target.value || 1)} style={{ width: 96, display: "block" }} /></label>
+          <label className="small" style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 52 }}>
+            <input type="checkbox" checked={white} onChange={(e) => setWhite(e.target.checked)} style={{ width: 24, height: 24 }} />{t.inkOnly}
+          </label>
+          <button className="btn" style={{ width: "auto", minHeight: 52, fontSize: 20, padding: "0 24px" }} onClick={() => print()}>{t.print}</button>
+          <span className="dim">{codes.length} · max 60</span>
         </div>
-        <div className="signs">
-          {codes.map((c) => (
-            <div className="sign" key={c.code}>
-              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 18 }} dir="ltr">Moreeb Clean · <span lang="ar">مريب نظيف</span></div>
-              <SaduRule />
-              <div style={{ width: 170, margin: "12px auto 4px" }} dangerouslySetInnerHTML={{ __html: c.svg }} />
-              <div className="code" dir="ltr">{c.code}</div>
-              <div style={{ fontWeight: 600 }} dir="ltr" lang="en">{EN.l1}</div>
-              <div className="small" dir="ltr" lang="en">{EN.l2}</div>
-              <div style={{ fontWeight: 600, marginTop: 6 }} dir="rtl" lang="ar">{AR.l1}</div>
-              <div className="small" dir="rtl" lang="ar">{AR.l2}</div>
-            </div>
-          ))}
-        </div>
-      </main>
-    </>
+      </div>
+      <div className={`signs${white ? " white" : ""}`}>
+        {codes.map((c) => (
+          <article className="sign" key={c} lang="en" dir="ltr">
+            <div className="top"><span>{EN.signPlot}</span><span lang="ar">{AR.signPlot}</span></div>
+            <div className="d1 scode">{c}</div>
+            {base && <Qr text={`${base}/p/${c}`} size={220} label={`${base}/p/${c}`} />}
+            <div className="l1">{EN.signIn1}<br />{EN.signOut1}</div>
+            <div className="l2" lang="ar" dir="rtl">{AR.signIn1}<br />{AR.signOut1}</div>
+            <div className="url">{base.replace(/^https?:\/\//, "")}/p/{c}</div>
+          </article>
+        ))}
+      </div>
+    </main>
   );
 }

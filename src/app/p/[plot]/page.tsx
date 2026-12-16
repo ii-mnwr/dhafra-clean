@@ -1,142 +1,247 @@
 "use client";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { TopBar } from "@/components/TopBar";
-import { SaduBand } from "@/components/Sadu";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AppFoot, TopBar } from "@/components/TopBar";
+import { Pass, type PassView } from "@/components/v4/Pass";
+import { Picto } from "@/components/v4/Picto";
+import { Stamp } from "@/components/v4/Stamp";
+import { Dune } from "@/components/v4/Dune";
 import { fill, useI18n } from "@/lib/i18n";
-import { getLocation, type Checkout } from "@/lib/api";
-import { ago, safePlot } from "@/lib/time";
+import { getLocation, maybeLocation, post, type Checkin, type Checkout } from "@/lib/api";
+import { cleanSeasons, newPass, openPassFor, removePass, savePass, type Pass as PassRec } from "@/lib/passes";
+import { areaName } from "@/lib/areas";
+import { fmtAgo, fmtDay, fmtTime, fmtWeekday } from "@/lib/fmt";
+import { useMounted, useNow } from "@/lib/hooks";
+import { safePlot } from "@/lib/time";
 
-type Ans = boolean | null;
+type Mode = "loading" | "arrive" | "arrived" | "leave" | "stamped" | "done";
 
-export default function CheckoutPage() {
+const Tick = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>
+);
+
+function BadPlot() {
   const { t } = useI18n();
   const router = useRouter();
-  const plot = safePlot(useParams().plot);
   const [code, setCode] = useState("");
-  const [a, setA] = useState<Ans[]>([null, null, null]);
-  const [state, setState] = useState<"form" | "sending" | "done" | "error" | "undone">("form");
-  const [prev, setPrev] = useState<Checkout | null>(null);
-  const [saved, setSaved] = useState<{ id: string; token: string } | null>(null);
+  const ok = safePlot(code);
+  return (
+    <main className="screen">
+      <TopBar home />
+      <div style={{ marginTop: 40 }}>
+        <Picto kind="sign" size={48} />
+        <h1 className="h3" style={{ marginTop: 24, fontSize: 32, lineHeight: 1.3 }}>{t.badPlot}</h1>
+        <p className="lede" style={{ marginTop: 12 }}>{t.badPlotHint}</p>
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); if (ok) router.push(`/p/${ok}`); }} style={{ marginTop: 32 }}>
+        <label className="field" htmlFor="code">{t.enterPlot}</label>
+        <input id="code" className="in code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="TM-014" dir="ltr" autoCapitalize="characters" autoComplete="off" />
+        <button className="btn" style={{ marginTop: 16 }} disabled={!ok}>{t.go}</button>
+      </form>
+      <div style={{ marginTop: "auto" }}><AppFoot /></div>
+    </main>
+  );
+}
+
+export default function PlotPage() {
+  const { t, lang } = useI18n();
+  const router = useRouter();
+  const plot = safePlot(useParams().plot);
+  const mounted = useMounted();
+  const now = useNow();
+  const [modeState, setMode] = useState<Mode | null>(null);
+  const [passState, setPass] = useState<PassRec | null | undefined>(undefined);
+  // What this phone already holds for the plot: an open pass means the camp is leaving.
+  const stored = mounted && plot ? openPassFor(plot) : null;
+  const pass = passState === undefined ? stored : passState;
+  const mode: Mode = modeState ?? (!mounted ? "loading" : stored ? "leave" : "arrive");
+  const past = useMemo(() => (mounted && plot ? cleanSeasons(plot) : []), [mounted, plot]);
+  const [people, setPeople] = useState(4);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
+  const [checks, setChecks] = useState([false, false, false]);
+  const [nudge, setNudge] = useState(false);
+  const [prevStamp, setPrevStamp] = useState<Checkout | null>(null);
   const loc = useRef<Promise<{ lat: number; lng: number } | null> | null>(null);
 
+  // Repeat notice: someone already stamped this plot after this camp arrived (or in the last 3 days, without a pass).
   useEffect(() => {
-    if (!plot) return;
+    if (!plot || mode !== "leave") return;
     fetch(`/api/checkouts?plot=${encodeURIComponent(plot)}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
-        const last = d.checkouts?.[0] as Checkout | undefined;
-        if (last && Date.now() - last.t < 3 * 86400 * 1000) setPrev(last);
+        const last = (d.checkouts as Checkout[] | undefined)?.find((c) => c.clean);
+        if (!last) return;
+        const since = pass?.inAt ?? Date.now() - 3 * 86400 * 1000;
+        if (last.t > since && last.id !== pass?.checkoutId) setPrevStamp(last);
       })
       .catch(() => {});
-  }, [plot]);
+  }, [plot, mode, pass?.inAt, pass?.checkoutId]);
 
-  if (!plot)
-    return (
-      <>
-        <TopBar back="/" />
-        <main className="wrap" style={{ paddingBlock: "28px 64px" }}>
-          <h1 className="h1" style={{ fontSize: "clamp(28px,7vw,40px)" }}>{t.badPlot}</h1>
-          <p className="lede">{t.badPlotHint}</p>
-          <form onSubmit={(e) => { e.preventDefault(); const p = safePlot(code); if (p) router.push(`/p/${p}`); }} style={{ marginTop: 20 }}>
-            <input className="in code-in" value={code} onChange={(e) => setCode(e.target.value)} placeholder="TM-014" dir="ltr" aria-label={t.enterPlot} />
-            <button className="btn" style={{ marginTop: 12 }} disabled={!safePlot(code)}>{t.go}</button>
-          </form>
-        </main>
-      </>
-    );
+  if (!plot) return <BadPlot />;
+  if (mode === "loading") return <main className="screen" aria-busy="true" />;
 
-  const filled = a.filter((x) => x === true).length;
-  const anyNo = a.some((x) => x === false);
-  const qs = [[t.q1, t.q1h], [t.q2, t.q2h], [t.q3, t.q3h]];
-  const set = (i: number, v: boolean) => {
-    // Ask for location early, while the camper is still ticking, so the final tap is instant.
-    if (!loc.current) loc.current = getLocation().catch(() => null);
-    setA((p) => p.map((x, j) => (j === i ? v : x)));
+  const area = areaName(plot, lang);
+  const season = pass?.season ?? newPass(plot).season;
+  const view: PassView = {
+    plot,
+    season,
+    area,
+    people: pass?.people,
+    inAt: pass?.inAt,
+    outAt: pass?.outAt,
+    clean: pass?.clean,
+    past: past.filter((y) => y !== season),
   };
 
-  async function submit() {
-    setState("sending");
-    const l = await (loc.current ?? getLocation().catch(() => null));
-    const r = await fetch("/api/checkouts", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ plot, clean: true, ...(l ?? {}) }),
-    }).catch(() => null);
-    if (r?.ok) {
-      const d = await r.json();
-      setSaved({ id: d.checkout.id, token: d.token });
-      setState("done");
-    } else setState("error");
+  async function checkIn() {
+    setBusy(true);
+    setErr("");
+    const l = await maybeLocation(4000);
+    const d = await post<{ checkin: Checkin; token: string }>("/api/checkins", { plot, people, ...(l ?? {}) });
+    setBusy(false);
+    if (!d) return setErr(t.failed);
+    const p: PassRec = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token };
+    savePass(p);
+    setPass(p);
+    setMode("arrived");
   }
 
-  async function undo() {
-    if (!saved) return;
-    const r = await fetch(`/api/checkouts/${saved.id}`, { method: "DELETE", headers: { "x-undo-token": saved.token } }).catch(() => null);
-    if (r?.ok) { setSaved(null); setA([null, null, null]); setState("undone"); }
+  async function undoCheckin() {
+    if (!pass?.checkinId) return;
+    const r = await fetch(`/api/checkins/${pass.checkinId}`, { method: "DELETE", headers: { "x-undo-token": pass.checkinToken ?? "" } }).catch(() => null);
+    if (r?.ok || r?.status === 404) {
+      removePass(pass.id);
+      setPass(null);
+      setNote(t.undone);
+      setMode("arrive");
+    } else setErr(t.failed);
   }
 
-  async function share() {
-    const text = fill(t.shareText, { plot: plot! });
-    const url = location.origin;
-    if (navigator.share) await navigator.share({ text, url }).catch(() => {});
-    else await navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {});
+  function tick(i: number) {
+    // Ask for the location early, while the camper is still ticking, so the stamp is instant.
+    if (!loc.current) loc.current = getLocation().catch(() => null);
+    setNudge(false);
+    setChecks((c) => c.map((v, j) => (j === i ? !v : v)));
   }
 
-  if (state === "done")
+  async function stampIt() {
+    if (!checks.every(Boolean)) {
+      setNudge(true);
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    const l = await Promise.race([loc.current ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
+    const d = await post<{ checkout: Checkout; token: string }>("/api/checkouts", { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) });
+    setBusy(false);
+    if (!d) return setErr(t.failed);
+    const base = pass ?? newPass(plot!, d.checkout.t);
+    const p: PassRec = { ...base, outAt: d.checkout.t, clean: true, checkoutId: d.checkout.id, checkoutToken: d.token };
+    savePass(p);
+    setPass(p);
+    setMode("stamped");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => setMode("done"), reduce ? 1200 : 1800);
+  }
+
+  // ---------- success: the plot, the stamp, "Left clean", done ----------
+  if (mode === "done" && pass?.outAt)
     return (
-      <>
-        <TopBar back="/" />
-        <main className="wrap" style={{ paddingBlock: "28px 64px" }}>
-          <section className="sheet done-card">
-            <div style={{ display: "flex", justifyContent: "center" }}><SaduBand blocks={4} filled={4} cell={5} tone="palm" /></div>
-            <p className="eyebrow" style={{ marginTop: 18 }}>{t.checkedOut}</p>
-            <div className="plot" dir="ltr">{plot}</div>
-            <p className="lede">{fill(t.thanks, { plot })}</p>
-            <button className="btn palm" style={{ marginTop: 20 }} onClick={share}>{t.share}</button>
-            <p className="small muted" style={{ marginTop: 16 }}>{t.undoHint} <button className="chip" onClick={undo}>{t.undo}</button></p>
-          </section>
-        </main>
-      </>
-    );
-
-  return (
-    <>
-      <TopBar back="/" />
-      <main className="wrap" style={{ paddingBlock: "24px 64px" }}>
-        <p className="eyebrow">{t.plot} <span dir="ltr">{plot}</span></p>
-        <h1 className="h1" style={{ fontSize: "clamp(30px,7vw,44px)" }}>{t.checkTitle}</h1>
-        {state === "undone" && <p className="small" role="status">{t.undone}</p>}
-        {prev && (
-          <p className="small sheet" style={{ padding: "10px 14px", margin: "0 0 12px" }} role="status">
-            {fill(t.already, { when: ago(prev.t, t.ago) })} {t.againOk}
-          </p>
-        )}
-        <div className="weave-col" style={{ marginTop: 20 }}>
-          <SaduBand blocks={3} filled={filled} cell={5} />
-          <div className="sheet" style={{ padding: 18 }}>
-            {qs.map(([q, h], i) => (
-              <div className="check" key={i}>
-                <h3>{q}</h3>
-                <p>{h}</p>
-                <div className="seg" role="group" aria-label={q}>
-                  <button type="button" className="opt yes" aria-pressed={a[i] === true} onClick={() => set(i, true)}>{t.yes}</button>
-                  <button type="button" className="opt no" aria-pressed={a[i] === false} onClick={() => set(i, false)}>{t.no}</button>
-                </div>
-              </div>
-            ))}
+      <main className="done">
+        <div className="ground">
+          <Dune />
+          <i className="dplot" aria-hidden="true" />
+          <div className="dstamp land">
+            <Stamp lang={lang} plot={plot} season={pass.season} size={232} />
+          </div>
+          <div style={{ position: "absolute", top: 0, insetInline: 0, padding: "0 24px" }}>
+            <TopBar lead={<span>{t.leaving} · {fmtDay(pass.outAt, lang)}</span>} />
           </div>
         </div>
-        {state === "error" && <p role="alert" style={{ color: "var(--madder)" }}>{t.failed}</p>}
-        {anyNo && <p className="small" role="status" style={{ marginTop: 14 }}>{t.notYetHint}</p>}
-        <button className="btn palm" style={{ marginTop: 20 }} disabled={filled < 3 || state === "sending"} onClick={submit}>
-          {state === "sending" ? t.sending : t.leaveClean}
-        </button>
-        <Link className="btn ghost" style={{ marginTop: 10 }} href={`/pin?plot=${encodeURIComponent(plot)}&co=1`}>
-          {t.leftSomething}
-        </Link>
+        <div className="low">
+          <h1 className="d1 code-l" dir="ltr" style={{ margin: 0, textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
+          <p className="when" style={{ margin: 0 }}>
+            {t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
+          </p>
+          <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
+        </div>
       </main>
-    </>
+    );
+
+  // ---------- arriving: get a plot pass ----------
+  if (mode === "arrive" || mode === "arrived")
+    return (
+      <main className="screen">
+        <TopBar lead={<span>{t.arriving} · {fmtDay(pass?.inAt ?? now, lang)}</span>} />
+        {mode === "arrive" ? (
+          <>
+            <h1 className="d1 code-xl" dir="ltr" style={{ margin: "32px 0 0", textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
+            <p style={{ fontSize: lang === "ar" ? 24 : 20, margin: "8px 0 0" }}>{fill(t.yourPlot, { area })}</p>
+            {note && <p className="note" role="status">{note}</p>}
+            <div style={{ marginTop: "auto", paddingTop: 32 }}>
+              <div className="info"><Picto kind="fire" size={28} /><span>{t.info1}<small>{t.info1h}</small></span></div>
+              <div className="info"><Picto kind="bags" size={28} /><span>{t.info2}<small>{t.info2h}</small></span></div>
+              <div className="info"><Picto kind="sign" size={28} /><span>{t.info3}<small>{t.info3h}</small></span></div>
+            </div>
+            <div className="step" style={{ marginTop: 24 }}>
+              <span id="ppl">{t.people}</span>
+              <span className="b" role="group" aria-labelledby="ppl">
+                <button type="button" aria-label={t.fewer} onClick={() => setPeople((n) => Math.max(1, n - 1))}>−</button>
+                <output aria-live="polite" dir="ltr">{people}</output>
+                <button type="button" aria-label={t.more} onClick={() => setPeople((n) => Math.min(60, n + 1))}>+</button>
+              </span>
+            </div>
+            {err && <p className="err" role="alert">{err}</p>}
+            <button className="btn" style={{ marginTop: 24 }} onClick={checkIn} disabled={busy}>{busy ? t.saving : t.getPass}</button>
+            <p className="dim" style={{ textAlign: "center", margin: "8px 0 0" }}>{t.noSignup}</p>
+            <p className="dim" style={{ textAlign: "center", margin: "4px 0 0", display: "flex", gap: 4, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
+              {t.noPassLeave}
+              <button className="lnk" style={{ margin: 0, color: "var(--ink)" }} onClick={() => { setNote(""); setMode("leave"); }}>{t.noPassLeaveGo}</button>
+            </p>
+          </>
+        ) : (
+          <>
+            <div style={{ marginTop: 16 }}><Pass v={view} lang={lang} /></div>
+            <div className="btn ok" role="status" style={{ marginTop: 24 }}><Tick />{t.passSaved}</div>
+            <p style={{ margin: "12px 0 0", fontSize: lang === "ar" ? 20 : 16 }}>{t.passSavedHint}</p>
+            {err && <p className="err" role="alert">{err}</p>}
+            <button className="lnk" onClick={undoCheckin}>{t.undoCheckin}</button>
+          </>
+        )}
+        <div style={{ marginTop: mode === "arrived" ? "auto" : 8 }}><AppFoot /></div>
+      </main>
+    );
+
+  // ---------- leaving: three checks and a stamp (designed Arabic-first) ----------
+  const qs = [t.q1, t.q2, t.q3];
+  const stamped = mode === "stamped";
+  return (
+    <main className="screen">
+      <TopBar lead={<span>{t.leaving} · {fmtDay(pass?.outAt ?? now, lang)}</span>} />
+      <div style={{ marginTop: 8 }}>
+        <Pass v={view} lang={lang} animate={stamped} />
+      </div>
+      {prevStamp && !stamped && <p className="note" role="status">{fill(t.alreadyStamped, { when: fmtAgo(prevStamp.t, lang) })}</p>}
+      <div style={{ marginTop: 12 }} role="group" aria-label={t.stampIt}>
+        {qs.map((q, i) => (
+          <button key={i} className="chk" role="checkbox" aria-checked={checks[i]} onClick={() => tick(i)} disabled={stamped}>
+            <span className="bx"><Tick /></span>
+            <span>{q}</span>
+          </button>
+        ))}
+      </div>
+      {err && <p className="err" role="alert">{err}</p>}
+      <div style={{ marginTop: "auto", paddingTop: 16 }}>
+        <button className={`btn${stamped ? " ok" : ""}`} onClick={stampIt} disabled={busy || stamped} aria-live="polite">
+          {stamped ? (<><Tick />{t.stamped}</>) : busy ? t.stamping : nudge ? t.tickAll : t.stampIt}
+        </button>
+        {!stamped && (
+          <Link className="lnk" href={`/pin?plot=${encodeURIComponent(plot)}&co=1${pass ? `&pass=${pass.id}` : ""}`}>{t.leftSomething}</Link>
+        )}
+      </div>
+    </main>
   );
 }

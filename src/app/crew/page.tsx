@@ -1,35 +1,82 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useMounted, useNow } from "@/lib/hooks";
 import { TopBar } from "@/components/TopBar";
-import { useI18n } from "@/lib/i18n";
-import { usePoll, type Checkout, type Pin, type Stats } from "@/lib/api";
-import { ago } from "@/lib/time";
+import { Picto } from "@/components/v4/Picto";
+import { fill, useI18n } from "@/lib/i18n";
+import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
+import { HOUR, resolveCheckins } from "@/lib/season";
+import { fmtAgo, fmtDay, fmtParty } from "@/lib/fmt";
+import type { MapPin, MapPlot } from "@/components/CrewMap";
 
 const CrewMap = dynamic(() => import("@/components/CrewMap").then((m) => m.CrewMap), { ssr: false });
 
+type Stop =
+  | { type: "plot"; id: string; plot: string; t: number; lat?: number; lng?: number; ci: Checkin }
+  | { type: "pin"; id: string; plot?: string; t: number; lat?: number; lng?: number; pin: Pin };
+
+function km(a: { lat: number; lng: number }, b: { lat?: number; lng?: number }) {
+  if (b.lat == null || b.lng == null) return Infinity;
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+const dirUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
 export default function Crew() {
-  const { t } = useI18n();
+  const { t, lang, night } = useI18n();
   const pins = usePoll<{ pins: Pin[] }>("/api/pins", 8000);
-  const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 15000);
-  const stats = usePoll<Stats>("/api/stats", 15000);
+  const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 10000);
+  const cis = usePoll<{ checkins: Checkin[] }>("/api/checkins", 10000);
   const [code, setCode] = useState("");
-  const [saved, setSaved] = useState("");
+  const [savedState, setSaved] = useState<string | null>(null);
+  const mounted = useMounted();
+  const saved = savedState ?? (mounted ? localStorage.getItem("mc-crew") ?? "" : "");
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState("");
   const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<"pins" | "plots">("pins");
-  useEffect(() => setSaved(localStorage.getItem("mc-crew") ?? ""), []);
+  const [tab, setTab] = useState<"route" | "pins" | "plots">("route");
+  const [minH, setMinH] = useState(6);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const [locBusy, setLocBusy] = useState(false);
+  const now = useNow();
 
-  const list = pins.data?.pins ?? [];
-  const open = list.filter((p) => p.status === "open");
-  const cleared = list
-    .filter((p) => p.status === "cleared")
-    .sort((a, b) => (b.clearedAt ?? 0) - (a.clearedAt ?? 0))
-    .slice(0, 30);
-  const recent = (cos.data?.checkouts ?? []).slice(0, 50);
+  const pinList = useMemo(() => pins.data?.pins ?? [], [pins.data]);
+  const coList = useMemo(() => cos.data?.checkouts ?? [], [cos.data]);
+  const ciList = useMemo(() => cis.data?.checkins ?? [], [cis.data]);
+  const resolved = useMemo(() => resolveCheckins(ciList, coList), [ciList, coList]);
 
-  async function saveCode(e: React.FormEvent) {
+  // The morning route: plots checked in and never stamped (older than the chosen hours, not walked by a crew),
+  // and every open litter pin. Nearest first from the crew's own location when they share it, else oldest first.
+  const stops: Stop[] = useMemo(() => {
+    const s: Stop[] = [
+      ...resolved
+        .filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t >= minH * HOUR)
+        .map((r) => ({ type: "plot" as const, id: r.ci.id, plot: r.ci.plot, t: r.ci.t, lat: r.ci.lat, lng: r.ci.lng, ci: r.ci })),
+      ...pinList.filter((p) => p.status === "open").map((p) => ({ type: "pin" as const, id: p.id, plot: p.plot, t: p.t, lat: p.lat, lng: p.lng, pin: p })),
+    ];
+    return s.sort((a, b) => (me ? km(me, a) - km(me, b) || a.t - b.t : a.t - b.t));
+  }, [resolved, pinList, now, minH, me]);
+
+  // Map: latest state of every located plot, plus pins. Route stops carry their number.
+  const mapPlots: MapPlot[] = useMemo(() => {
+    const num = new Map(stops.map((s, i) => [s.id, i + 1]));
+    const out: MapPlot[] = [];
+    for (const r of resolved) {
+      const lat = r.ci.lat ?? r.out?.lat, lng = r.ci.lng ?? r.out?.lng;
+      if (lat == null || lng == null) continue;
+      out.push({ id: r.ci.id, plot: r.ci.plot, lat, lng, clean: !!(r.out?.clean || r.ci.clearedAt), n: num.get(r.ci.id) });
+    }
+    const linked = new Set(resolved.map((r) => r.out?.id));
+    for (const c of coList) if (!linked.has(c.id) && c.lat != null && c.lng != null) out.push({ id: c.id, plot: c.plot, lat: c.lat, lng: c.lng, clean: c.clean });
+    return out;
+  }, [resolved, coList, stops]);
+  const mapPins: MapPin[] = useMemo(() => pinList.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, kind: p.kind, lat: p.lat!, lng: p.lng!, open: p.status === "open" })), [pinList]);
+  const route: [number, number][] = useMemo(() => stops.filter((s) => s.lat != null && s.lng != null).map((s) => [s.lng!, s.lat!]), [stops]);
+
+  async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setChecking(true);
     setErr("");
@@ -42,106 +89,174 @@ export default function Crew() {
 
   async function call(url: string, method: string, body?: object) {
     setErr("");
-    const r = await fetch(url, {
-      method,
-      headers: { "content-type": "application/json", "x-crew-code": saved },
-      body: body ? JSON.stringify(body) : undefined,
-    }).catch(() => null);
+    const r = await fetch(url, { method, headers: { "content-type": "application/json", "x-crew-code": saved }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
     if (!r) setErr(t.failed);
     else if (r.status === 401) { setErr(t.wrongCode); signOut(); }
-    pins.reload(); cos.reload(); stats.reload();
+    pins.reload(); cos.reload(); cis.reload();
+  }
+  const remove = (url: string) => confirm(t.confirmRemove) && call(url, "DELETE");
+
+  async function nearest() {
+    setLocBusy(true);
+    try { setMe(await getLocation()); } catch { setErr(t.gpsFail); }
+    setLocBusy(false);
   }
 
-  const Row = ({ p }: { p: Pin }) => (
-    <li id={`pin-${p.id}`} style={sel === p.id ? { background: "var(--sand2)" } : undefined}>
-      <span className={`dot ${p.status}`} />
-      <div style={{ minWidth: 0 }}>
-        <strong>{t.kinds[p.kind]}</strong>
-        {p.plot && <span className="muted small" dir="ltr"> · {p.plot}</span>}
-        {p.note && <div className="small" style={{ overflowWrap: "anywhere" }}>{p.note}</div>}
-        <div className="small muted">
-          {ago(p.status === "cleared" && p.clearedAt ? p.clearedAt : p.t, t.ago)} ·{" "}
-          {p.lat != null && p.lng != null ? (
-            <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`} target="_blank" rel="noopener" dir="ltr">{p.lat.toFixed(4)}, {p.lng.toFixed(4)}</a>
-          ) : (
-            <span>{t.noLoc}</span>
-          )}
+  function select(id: string) {
+    setSel(id);
+    const inRoute = stops.some((s) => s.id === id);
+    setTab(inRoute ? "route" : pinList.some((p) => p.id === id) ? "pins" : "plots");
+    setTimeout(() => document.getElementById(`row-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  }
+
+  const mark = (s: { lat?: number; lng?: number }) => s.lat != null && s.lng != null;
+  const Marker = ({ pin, clean }: { pin?: Pin; clean?: boolean }) =>
+    pin ? <span className={`pinm${pin.status === "open" ? "" : " ok"}`}><Picto kind={pin.kind} size={18} /></span> : <i className={`mk${clean ? " ok" : ""}`} style={{ margin: "0 8px" }} />;
+
+  const routeList = (
+    <>
+      <div className="toolbar">
+        <span>{t.unstampedFor}</span>
+        <div className="seg" role="group" aria-label={t.unstampedFor}>
+          {[0, 6, 12].map((h) => (
+            <button key={h} aria-pressed={minH === h} onClick={() => setMinH(h)}>{h ? fill(t.hours, { n: h }) : t.anyAge}</button>
+          ))}
         </div>
+        <button className="clr plain" onClick={() => (me ? setMe(null) : nearest())} aria-pressed={!!me} disabled={locBusy}>
+          {locBusy ? t.locating : me ? t.sortOld : t.sortNear}
+        </button>
+      </div>
+      {stops.length === 0 ? (
+        <p className="dim">{t.routeEmpty}</p>
+      ) : (
+        <ol className="stops">
+          {stops.map((s, i) => (
+            <li key={s.id} id={`row-${s.id}`} className={`stopr${sel === s.id ? " sel" : ""}`}>
+              {s.type === "pin" ? <Marker pin={s.pin} /> : <Marker />}
+              <div style={{ minWidth: 0 }}>
+                <b>{fill(t.stop, { n: i + 1 })} · <span dir="ltr">{s.plot ?? (s.type === "pin" ? t.kinds[s.pin.kind] : "")}</span></b>
+                {s.type === "pin" && s.plot && <span className="meta">{t.kinds[s.pin.kind]}</span>}
+                <span className="meta">
+                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })} · ${fmtParty(s.ci.people, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
+                  {!mark(s) && ` · ${t.noLoc}`}
+                </span>
+                {s.type === "pin" && s.pin.note && <span className="note2">{s.pin.note}</span>}
+              </div>
+              <div className="acts">
+                {saved && (
+                  <button className="clr" onClick={() => (s.type === "plot" ? call(`/api/checkins/${s.id}`, "PATCH", { cleared: true }) : call(`/api/pins/${s.id}`, "PATCH", { status: "cleared" }))}>
+                    {t.markCleared}
+                  </button>
+                )}
+                {mark(s) && <a className="clr plain" href={dirUrl(s.lat!, s.lng!)} target="_blank" rel="noopener">{t.directions}</a>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+
+  const openPins = pinList.filter((p) => p.status === "open");
+  const clearedPins = pinList.filter((p) => p.status === "cleared").sort((a, b) => (b.clearedAt ?? 0) - (a.clearedAt ?? 0)).slice(0, 40);
+  const PinRow = ({ p }: { p: Pin }) => (
+    <li id={`row-${p.id}`} className={`stopr${sel === p.id ? " sel" : ""}`}>
+      <Marker pin={p} />
+      <div style={{ minWidth: 0 }}>
+        <b>{t.kinds[p.kind]}{p.plot && <> · <span dir="ltr">{p.plot}</span></>}</b>
+        <span className="meta">{p.status === "cleared" && p.clearedAt ? `${t.cleared} ${fmtAgo(p.clearedAt, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(p.t, lang) })}{p.lat == null && ` · ${t.noLoc}`}</span>
+        {p.note && <span className="note2">{p.note}</span>}
       </div>
       {saved && (
-        <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
+        <div className="acts">
           {p.status === "open" ? (
-            <button className="chip" onClick={() => call(`/api/pins/${p.id}`, "PATCH", { status: "cleared" })}>{t.markCleared}</button>
+            <button className="clr" onClick={() => call(`/api/pins/${p.id}`, "PATCH", { status: "cleared" })}>{t.markCleared}</button>
           ) : (
-            <button className="chip" onClick={() => call(`/api/pins/${p.id}`, "PATCH", { status: "open" })}>{t.reopen}</button>
+            <button className="clr plain" onClick={() => call(`/api/pins/${p.id}`, "PATCH", { status: "open" })}>{t.reopen}</button>
           )}
-          <button className="chip" style={{ borderStyle: "dashed" }} onClick={() => confirm(t.confirmRemove) && call(`/api/pins/${p.id}`, "DELETE")}>{t.remove}</button>
+          <button className="clr danger" onClick={() => remove(`/api/pins/${p.id}`)}>{t.remove}</button>
         </div>
       )}
     </li>
   );
 
   return (
-    <>
-      <TopBar back="/" />
-      <main className="wrap wide" style={{ paddingBlock: "20px 64px" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <h1 className="h1" style={{ fontSize: 36, margin: 0 }}>{t.crewTitle}</h1>
-          <p className="muted small" style={{ margin: 0 }}>
-            <b style={{ color: "var(--madder)" }}>{stats.data?.pinsOpen ?? "–"}</b> {t.pinsOpen} · <b style={{ color: "var(--palm)" }}>{stats.data?.pinsCleared ?? "–"}</b> {t.pinsCleared} · <b dir="ltr">{stats.data?.cleanPlots ?? "–"}/{stats.data?.plots ?? "–"}</b> {t.leftClean}
-          </p>
-        </div>
-        <div className="crew-grid" style={{ marginTop: 16 }}>
-          <div className="mapbox">
-            <CrewMap failText={t.mapFail} pins={list} checkouts={cos.data?.checkouts ?? []} onSelect={(id) => { setTab("pins"); setSel(id); setTimeout(() => document.getElementById(`pin-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }} />
+    <main className="screen wide">
+      <TopBar home />
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap", margin: "8px 0 16px" }}>
+        <h1 className="d1" style={{ fontSize: 56, margin: 0 }}>{t.crew}</h1>
+        {saved && <button className="clr plain" onClick={signOut}>{t.signOut}</button>}
+      </div>
+      {!saved && (
+        <form onSubmit={signIn} style={{ marginBottom: 16, maxWidth: 480 }}>
+          <label className="field" htmlFor="cc" style={{ marginTop: 0 }}>{t.crewCode}</label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input id="cc" className="in" type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+            <button className="btn" style={{ width: "auto", minHeight: 52, fontSize: 20, padding: "0 20px" }} disabled={!code || checking}>{checking ? t.checking : t.signIn}</button>
           </div>
-          <aside style={{ minWidth: 0 }}>
-            {!saved ? (
-              <form className="sheet" style={{ padding: 14, marginBottom: 14 }} onSubmit={saveCode}>
-                <label className="field" htmlFor="cc" style={{ marginTop: 0 }}>{t.crewCode}</label>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <input id="cc" className="in" type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
-                  <button className="chip" disabled={!code || checking}>{checking ? t.checking : t.save}</button>
-                </div>
-                <p className="small muted" style={{ margin: "6px 0 0" }}>{t.crewCodeHint}</p>
-              </form>
-            ) : (
-              <p className="small" style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 10px" }}>
-                <button className="chip" onClick={signOut}>{t.signOut}</button>
-              </p>
-            )}
-            {err && <p role="alert" style={{ color: "var(--madder)" }}>{err}</p>}
-            <div className="seg" role="tablist" style={{ marginBottom: 12 }}>
-              <button role="tab" className="opt" aria-pressed={tab === "pins"} aria-selected={tab === "pins"} onClick={() => setTab("pins")}>{t.open} · {open.length}</button>
-              <button role="tab" className="opt" aria-pressed={tab === "plots"} aria-selected={tab === "plots"} onClick={() => setTab("plots")}>{t.checkouts}</button>
-            </div>
-            {tab === "pins" ? (
-              <>
-                {open.length === 0 ? <p className="muted">{t.noPins}</p> : <ul className="pinlist">{open.map((p) => <Row key={p.id} p={p} />)}</ul>}
-                {cleared.length > 0 && (
-                  <>
-                    <h2 className="h2" style={{ marginTop: 24 }}>{t.cleared}</h2>
-                    <ul className="pinlist">{cleared.map((p) => <Row key={p.id} p={p} />)}</ul>
-                  </>
-                )}
-              </>
-            ) : (
-              <ul className="pinlist">
-                {recent.map((c) => (
-                  <li key={c.id}>
-                    <span className={`dot ${c.clean ? "cleared" : ""}`} />
-                    <div>
-                      <strong dir="ltr">{c.plot}</strong> <span className="small">· {c.clean ? t.clean : t.notClean}</span>
-                      <div className="small muted">{ago(c.t, t.ago)}{c.lat == null ? ` · ${t.noLoc}` : ""}</div>
+          <p className="dim" style={{ margin: "8px 0 0" }}>{t.crewCodeHint}</p>
+        </form>
+      )}
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="crew-grid">
+        <div className="mapbox">
+          <CrewMap plots={mapPlots} pins={mapPins} route={route} night={night} onSelect={select} failText={t.mapFail} legend={{ open: t.legendOpen, clean: t.legendClean, litter: t.legendLitter }} />
+        </div>
+        <section style={{ minWidth: 0 }}>
+          <div className="seg" role="tablist" style={{ marginBottom: 8 }}>
+            <button role="tab" aria-selected={tab === "route"} onClick={() => setTab("route")}>{t.route} · {stops.length}</button>
+            <button role="tab" aria-selected={tab === "pins"} onClick={() => setTab("pins")}>{t.pinsTab}</button>
+            <button role="tab" aria-selected={tab === "plots"} onClick={() => setTab("plots")}>{t.plotsTab}</button>
+          </div>
+          {tab === "route" && routeList}
+          {tab === "pins" && (
+            <>
+              <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.openPins} · {openPins.length}</h2>
+              {openPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{openPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
+              <h2 className="h3" style={{ margin: "24px 0 0" }}>{t.clearedPins}</h2>
+              {clearedPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{clearedPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
+            </>
+          )}
+          {tab === "plots" && (
+            <>
+              <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.checkins}</h2>
+              <ul className="stops">
+                {resolved.slice(0, 80).map(({ ci, out }) => (
+                  <li key={ci.id} id={`row-${ci.id}`} className={`stopr${sel === ci.id ? " sel" : ""}`}>
+                    <Marker clean={!!(out?.clean || ci.clearedAt)} />
+                    <div style={{ minWidth: 0 }}>
+                      <b dir="ltr">{ci.plot}</b>
+                      <span className="meta">
+                        {fmtParty(ci.people, lang)} · {out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
+                      </span>
                     </div>
-                    {saved && <button className="chip" style={{ borderStyle: "dashed" }} onClick={() => confirm(t.confirmRemoveCo) && call(`/api/checkouts/${c.id}`, "DELETE")}>{t.remove}</button>}
+                    {saved && (
+                      <div className="acts">
+                        {!out && !ci.clearedAt && <button className="clr" onClick={() => call(`/api/checkins/${ci.id}`, "PATCH", { cleared: true })}>{t.markCleared}</button>}
+                        {!out && ci.clearedAt && <button className="clr plain" onClick={() => call(`/api/checkins/${ci.id}`, "PATCH", { cleared: false })}>{t.reopen}</button>}
+                        <button className="clr danger" onClick={() => remove(`/api/checkins/${ci.id}`)}>{t.remove}</button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
-            )}
-          </aside>
-        </div>
-      </main>
-    </>
+              <h2 className="h3" style={{ margin: "24px 0 0" }}>{t.checkouts}</h2>
+              <ul className="stops">
+                {coList.slice(0, 80).map((c) => (
+                  <li key={c.id} id={`row-${c.id}`} className={`stopr${sel === c.id ? " sel" : ""}`}>
+                    <Marker clean={c.clean} />
+                    <div style={{ minWidth: 0 }}>
+                      <b dir="ltr">{c.plot}</b>
+                      <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.lat == null && ` · ${t.noLoc}`}</span>
+                    </div>
+                    {saved && <div className="acts"><button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button></div>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }

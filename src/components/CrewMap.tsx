@@ -14,15 +14,14 @@ export type MapPlot = { id: string; plot: string; lat: number; lng: number; clea
 export type MapPin = { id: string; kind: PinKind; lat: number; lng: number; open: boolean; n?: number };
 
 const NIGHT = { "raster-brightness-max": 0.3, "raster-saturation": -0.6, "raster-contrast": 0.15 };
-const DAY = { "raster-brightness-max": 1, "raster-saturation": 0, "raster-contrast": 0.08 };
 
 // The night map: Esri imagery dimmed to moonlight, the real contours of the dune on top, plots as crest
 // squares that turn ghaf green when stamped, and litter pins with the crew pictograms.
-export function CrewMap({ plots, pins, route, night, onSelect, failText, legend }: {
+// It stays the night map in both themes: crest and ghaf markers need the dimmed ground to read.
+export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
   plots: MapPlot[];
   pins: MapPin[];
   route: [number, number][];
-  night: boolean;
   onSelect?: (id: string) => void;
   failText: string;
   legend: { open: string; clean: string; litter: string };
@@ -83,16 +82,6 @@ export function CrewMap({ plots, pins, route, night, onSelect, failText, legend 
     };
   }, []);
 
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready) return;
-    const p = night ? NIGHT : DAY;
-    for (const [k, v] of Object.entries(p)) m.setPaintProperty("sat", k as "raster-contrast", v);
-    m.setPaintProperty("topo", "line-color", night ? "#EADBC0" : "#1B1714");
-    m.setPaintProperty("topo-idx", "line-color", night ? "#EADBC0" : "#1B1714");
-    m.setPaintProperty("topo", "line-opacity", night ? 0.2 : 0.16);
-    m.setPaintProperty("topo-idx", "line-opacity", night ? 0.42 : 0.3);
-  }, [night, ready]);
 
   useEffect(() => {
     const m = map.current;
@@ -105,18 +94,18 @@ export function CrewMap({ plots, pins, route, night, onSelect, failText, legend 
       el.addEventListener("click", (e) => { e.stopPropagation(); sel.current?.(id); });
       markers.current.push({ m: new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(m), root });
     };
+    // Every marker is a 44 px target; the visible mark inside stays small.
     for (const p of plots) {
       const el = document.createElement("button");
-      el.className = `mapmk${p.clean ? " ok" : ""}`;
-      el.setAttribute("aria-label", `${p.plot}`);
-      if (p.n) { el.style.cssText = "width:28px;height:28px;display:grid;place-items:center;color:#1B1714;font:700 16px/1 var(--f)"; }
-      add(p.lng, p.lat, el, p.n ? <span>{p.n}</span> : null, p.id);
+      el.className = "mapbtn";
+      el.setAttribute("aria-label", p.plot);
+      add(p.lng, p.lat, el, p.n ? <span className="mapmk num">{p.n}</span> : <i className={`mapmk${p.clean ? " ok" : ""}`} />, p.id);
     }
     for (const p of pins) {
       const el = document.createElement("button");
-      el.className = `pinm${p.open ? "" : " ok"}`;
+      el.className = "mapbtn";
       el.setAttribute("aria-label", p.kind);
-      add(p.lng, p.lat, el, <Picto kind={p.kind} size={18} />, p.id);
+      add(p.lng, p.lat, el, <span className={`pinm${p.open ? "" : " ok"}`}><Picto kind={p.kind} size={18} /></span>, p.id);
     }
     (m.getSource("route") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",

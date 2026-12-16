@@ -7,7 +7,7 @@ import { Picto } from "@/components/v4/Picto";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
 import { HOUR, resolveCheckins } from "@/lib/season";
-import { fmtAgo, fmtDay, fmtParty } from "@/lib/fmt";
+import { fmtAgo, fmtDay, fmtNum, fmtParty, sep } from "@/lib/fmt";
 import type { MapPin, MapPlot } from "@/components/CrewMap";
 
 const CrewMap = dynamic(() => import("@/components/CrewMap").then((m) => m.CrewMap), { ssr: false });
@@ -26,7 +26,8 @@ function km(a: { lat: number; lng: number }, b: { lat?: number; lng?: number }) 
 const dirUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
 export default function Crew() {
-  const { t, lang, night } = useI18n();
+  const { t, lang } = useI18n();
+  const S = sep(lang);
   const pins = usePoll<{ pins: Pin[] }>("/api/pins", 8000);
   const cos = usePoll<{ checkouts: Checkout[] }>("/api/checkouts", 10000);
   const cis = usePoll<{ checkins: Checkin[] }>("/api/checkins", 10000);
@@ -119,11 +120,11 @@ export default function Crew() {
         <span>{t.unstampedFor}</span>
         <div className="seg" role="group" aria-label={t.unstampedFor}>
           {[0, 6, 12].map((h) => (
-            <button key={h} aria-pressed={minH === h} onClick={() => setMinH(h)}>{h ? fill(t.hours, { n: h }) : t.anyAge}</button>
+            <button key={h} aria-pressed={minH === h} onClick={() => setMinH(h)}>{h ? fill(t.hours, { n: fmtNum(h, lang) }) : t.anyAge}</button>
           ))}
         </div>
         <button className="clr plain" onClick={() => (me ? setMe(null) : nearest())} aria-pressed={!!me} disabled={locBusy}>
-          {locBusy ? t.locating : me ? t.sortOld : t.sortNear}
+          {locBusy ? t.locating : t.sortNear}
         </button>
       </div>
       {stops.length === 0 ? (
@@ -134,11 +135,11 @@ export default function Crew() {
             <li key={s.id} id={`row-${s.id}`} className={`stopr${sel === s.id ? " sel" : ""}`}>
               {s.type === "pin" ? <Marker pin={s.pin} /> : <Marker />}
               <div style={{ minWidth: 0 }}>
-                <b>{fill(t.stop, { n: i + 1 })} · <span dir="ltr">{s.plot ?? (s.type === "pin" ? t.kinds[s.pin.kind] : "")}</span></b>
+                <b>{fill(t.stop, { n: fmtNum(i + 1, lang) })}{S}<span dir="ltr">{s.plot ?? (s.type === "pin" ? t.kinds[s.pin.kind] : "")}</span></b>
                 {s.type === "pin" && s.plot && <span className="meta">{t.kinds[s.pin.kind]}</span>}
                 <span className="meta">
-                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })} · ${fmtParty(s.ci.people, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
-                  {!mark(s) && ` · ${t.noLoc}`}
+                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })}${S}${fmtParty(s.ci.people, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
+                  {!mark(s) && `${S}${t.noLoc}`}
                 </span>
                 {s.type === "pin" && s.pin.note && <span className="note2">{s.pin.note}</span>}
               </div>
@@ -163,8 +164,8 @@ export default function Crew() {
     <li id={`row-${p.id}`} className={`stopr${sel === p.id ? " sel" : ""}`}>
       <Marker pin={p} />
       <div style={{ minWidth: 0 }}>
-        <b>{t.kinds[p.kind]}{p.plot && <> · <span dir="ltr">{p.plot}</span></>}</b>
-        <span className="meta">{p.status === "cleared" && p.clearedAt ? `${t.cleared} ${fmtAgo(p.clearedAt, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(p.t, lang) })}{p.lat == null && ` · ${t.noLoc}`}</span>
+        <b>{t.kinds[p.kind]}{p.plot && <>{S}<span dir="ltr">{p.plot}</span></>}</b>
+        <span className="meta">{p.status === "cleared" && p.clearedAt ? `${t.cleared} ${fmtAgo(p.clearedAt, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(p.t, lang) })}{p.lat == null && `${S}${t.noLoc}`}</span>
         {p.note && <span className="note2">{p.note}</span>}
       </div>
       {saved && (
@@ -200,18 +201,18 @@ export default function Crew() {
       {err && <p className="err" role="alert">{err}</p>}
       <div className="crew-grid">
         <div className="mapbox">
-          <CrewMap plots={mapPlots} pins={mapPins} route={route} night={night} onSelect={select} failText={t.mapFail} legend={{ open: t.legendOpen, clean: t.legendClean, litter: t.legendLitter }} />
+          <CrewMap plots={mapPlots} pins={mapPins} route={route} onSelect={select} failText={t.mapFail} legend={{ open: t.legendOpen, clean: t.legendClean, litter: t.legendLitter }} />
         </div>
         <section style={{ minWidth: 0 }}>
           <div className="seg" role="tablist" style={{ marginBottom: 8 }}>
-            <button role="tab" aria-selected={tab === "route"} onClick={() => setTab("route")}>{t.route} · {stops.length}</button>
+            <button role="tab" aria-selected={tab === "route"} onClick={() => setTab("route")}>{t.routeTab}{S}{fmtNum(stops.length, lang)}</button>
             <button role="tab" aria-selected={tab === "pins"} onClick={() => setTab("pins")}>{t.pinsTab}</button>
             <button role="tab" aria-selected={tab === "plots"} onClick={() => setTab("plots")}>{t.plotsTab}</button>
           </div>
           {tab === "route" && routeList}
           {tab === "pins" && (
             <>
-              <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.openPins} · {openPins.length}</h2>
+              <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.openPins}{S}{fmtNum(openPins.length, lang)}</h2>
               {openPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{openPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
               <h2 className="h3" style={{ margin: "24px 0 0" }}>{t.clearedPins}</h2>
               {clearedPins.length === 0 ? <p className="dim">{t.noPins}</p> : <ul className="stops">{clearedPins.map((p) => <PinRow key={p.id} p={p} />)}</ul>}
@@ -227,7 +228,7 @@ export default function Crew() {
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{ci.plot}</b>
                       <span className="meta">
-                        {fmtParty(ci.people, lang)} · {out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
+                        {fmtParty(ci.people, lang)}{S}{out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
                       </span>
                     </div>
                     {saved && (
@@ -247,7 +248,7 @@ export default function Crew() {
                     <Marker clean={c.clean} />
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{c.plot}</b>
-                      <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.lat == null && ` · ${t.noLoc}`}</span>
+                      <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.lat == null && `${S}${t.noLoc}`}</span>
                     </div>
                     {saved && <div className="acts"><button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button></div>}
                   </li>

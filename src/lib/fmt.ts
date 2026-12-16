@@ -26,6 +26,9 @@ export function fmtAgo(t: number, l: Lang, now = Date.now()) {
   if (s > -86400) return rtf.format(Math.round(s / 3600), "hour");
   return rtf.format(Math.round(s / 86400), "day");
 }
+// A middle dot next to Arabic-Indic digits reads as zero (٠), so Arabic lists use the Arabic comma.
+export const sep = (l: Lang) => (l === "ar" ? "، " : " · ");
+
 // Arabic counts people with the dual and the 3–10 plural; English says "party of n".
 export function fmtParty(n: number, l: Lang) {
   if (l === "en") return n === 1 ? "one person" : `party of ${n}`;

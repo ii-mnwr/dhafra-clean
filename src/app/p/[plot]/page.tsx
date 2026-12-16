@@ -11,7 +11,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, maybeLocation, post, type Checkin, type Checkout } from "@/lib/api";
 import { cleanSeasons, newPass, openPassFor, removePass, savePass, type Pass as PassRec } from "@/lib/passes";
 import { areaName } from "@/lib/areas";
-import { fmtAgo, fmtDay, fmtTime, fmtWeekday } from "@/lib/fmt";
+import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { useMounted, useNow } from "@/lib/hooks";
 import { safePlot } from "@/lib/time";
 
@@ -158,7 +158,7 @@ export default function PlotPage() {
             <Stamp lang={lang} plot={plot} season={pass.season} size={232} />
           </div>
           <div style={{ position: "absolute", top: 0, insetInline: 0, padding: "0 24px" }}>
-            <TopBar lead={<span>{t.leaving} · {fmtDay(pass.outAt, lang)}</span>} />
+            <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass.outAt, lang)}</span>} />
           </div>
         </div>
         <div className="low">
@@ -175,7 +175,7 @@ export default function PlotPage() {
   if (mode === "arrive" || mode === "arrived")
     return (
       <main className="screen">
-        <TopBar lead={<span>{t.arriving} · {fmtDay(pass?.inAt ?? now, lang)}</span>} />
+        <TopBar lead={<span>{t.arriving}{sep(lang)}{fmtDay(pass?.inAt ?? now, lang)}</span>} />
         {mode === "arrive" ? (
           <>
             <h1 className="d1 code-xl" dir="ltr" style={{ margin: "32px 0 0", textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
@@ -190,7 +190,7 @@ export default function PlotPage() {
               <span id="ppl">{t.people}</span>
               <span className="b" role="group" aria-labelledby="ppl">
                 <button type="button" aria-label={t.fewer} onClick={() => setPeople((n) => Math.max(1, n - 1))}>−</button>
-                <output aria-live="polite" dir="ltr">{people}</output>
+                <output aria-live="polite">{fmtNum(people, lang)}</output>
                 <button type="button" aria-label={t.more} onClick={() => setPeople((n) => Math.min(60, n + 1))}>+</button>
               </span>
             </div>
@@ -220,7 +220,7 @@ export default function PlotPage() {
   const stamped = mode === "stamped";
   return (
     <main className="screen">
-      <TopBar lead={<span>{t.leaving} · {fmtDay(pass?.outAt ?? now, lang)}</span>} />
+      <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass?.outAt ?? now, lang)}</span>} />
       <div style={{ marginTop: 8 }}>
         <Pass v={view} lang={lang} animate={stamped} />
       </div>

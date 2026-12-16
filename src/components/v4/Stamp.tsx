@@ -16,7 +16,7 @@ export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed 
       <circle cx="100" cy="100" r="93" strokeWidth="5" />
       <circle cx="100" cy="100" r="83" strokeWidth="1.6" />
       <circle cx="100" cy="100" r="57" strokeWidth="1.6" />
-      <text style={{ fontFamily: ar ? fonts.ar : fonts.mono }} fontSize={ar ? 14 : 13.5} fontWeight="600" fill="currentColor" stroke="none" letterSpacing={ar ? 0 : 2}>
+      <text style={{ fontFamily: ar ? fonts.ar : fonts.mono }} fontSize={ar ? 14 : 13.5} fontWeight="600" fill="currentColor" stroke="none" letterSpacing={ar ? 0 : 2} direction="ltr">
         <textPath href={`#${id}p`}>{ring}</textPath>
       </text>
       <path d="M52 116 C70 100 84 76 102 74 C118 74 128 96 150 116" strokeWidth="3" />

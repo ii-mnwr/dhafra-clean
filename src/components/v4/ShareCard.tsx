@@ -1,6 +1,6 @@
 "use client";
 import { forwardRef } from "react";
-import { fmtDate, fmtDay, fmtNum, fmtParty, type Lang } from "@/lib/fmt";
+import { fmtDate, fmtDay, fmtNum, fmtParty, sep, type Lang } from "@/lib/fmt";
 import { DICTS, fill } from "@/lib/i18n";
 import { SaduBand, WeaveRow } from "./Weave";
 import { Stamp } from "./Stamp";
@@ -23,14 +23,14 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
   const rows = [...v.past, v.season];
   const cardY = ar ? 152 : 172;
   const cardH = 150 + rows.length * 16 + 8;
-  const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(" · ");
+  const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(sep(lang));
   const out = v.outAt ?? Date.now();
   return (
-    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 533.333" width="300" height="533" direction={ar ? "rtl" : "ltr"} role="img" aria-label={ar ? `تركنا مريب نظيفاً، ${v.plot}` : `We left Moreeb clean, ${v.plot}`}>
+    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 533.333" width="300" height="533" role="img" aria-label={ar ? `تركنا مريب نظيفاً، ${v.plot}` : `We left Moreeb clean, ${v.plot}`}>
       <rect width="300" height="533.333" fill={C.crest} />
       <SaduBand w={300} h={32} />
       <text x={X(20)} y={60} textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 14 : 12} fill={C.goat}>
-        {ar ? `ليوا ${yr(v.season)} · تل مريب` : `Liwa ${v.season} · Tal Moreeb`}
+        {ar ? `ليوا ${yr(v.season)}، تل مريب` : `Liwa ${v.season} · Tal Moreeb`}
       </text>
       {ar ? (
         <text x={X(20)} y={116} textAnchor={start} style={{ fontFamily: F }} fontWeight="700" fontSize="36" fill={C.goat}>تركنا مريب نظيفاً.</text>
@@ -62,7 +62,7 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
         </g>
       </g>
       <text x={X(20)} y={cardY + cardH + 30} textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 17 : 15} fontWeight="600" fill={C.goat}>
-        {ar ? `خرجنا نظيفين · ${fmtDate(out, "ar")}` : `Checked out clean · ${fmtDay(out, "en")}`}
+        {ar ? `خرجنا نظيفين، ${fmtDate(out, "ar")}` : `Checked out clean · ${fmtDay(out, "en")}`}
       </text>
       {example && (
         <text x={X(20)} y={cardY + cardH + 52} textAnchor={start} style={{ fontFamily: F }} fontSize="12" fill={C.dim}>{ar ? "مثال" : "Example"}</text>
@@ -98,9 +98,15 @@ export async function shareCardPng(svg: SVGSVGElement, w = 1080, h = 1920): Prom
       const m = /url\(["']?([^"')]+)["']?\)/.exec(r.style.getPropertyValue("src"));
       if (!m) continue;
       try {
-        const b = await (await fetch(m[1])).blob();
+        // font URLs in the stylesheet are relative to the stylesheet, not the page
+        const res = await fetch(new URL(m[1], sheet.href ?? location.href));
+        if (!res.ok) continue;
+        const b = await res.blob();
         const data = await new Promise<string>((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.readAsDataURL(b); });
-        faces.push(r.cssText.replace(m[0], `url(${data})`));
+        let css = r.cssText.replace(m[0], `url(${data})`);
+        // next/font leaves out the width range; without it the condensed cut cannot be chosen inside the image
+        if (/archivo/i.test(fam) && !/font-stretch/.test(css)) css = css.replace("{", "{ font-stretch: 62% 125%;");
+        faces.push(css);
       } catch {}
     }
   }

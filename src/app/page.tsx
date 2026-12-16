@@ -12,7 +12,7 @@ import { LANDING, TOKENS, WHY_SOURCES } from "@/lib/landing";
 import { usePoll, type Checkin, type Checkout, type Pin, type Stats } from "@/lib/api";
 import { areaName } from "@/lib/areas";
 import { HOUR, resolveCheckins, seasonOf } from "@/lib/season";
-import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday } from "@/lib/fmt";
+import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { safePlot } from "@/lib/time";
 import { useNow } from "@/lib/hooks";
 import { PIN_KINDS } from "@/lib/store";
@@ -26,7 +26,7 @@ function Mosaic({ z, x0, y0, cols, rows, left, top }: { z: number; x0: number; y
     <div className="mosaic night-img" style={{ left, top, gridTemplateColumns: `repeat(${cols},256px)` }} aria-hidden="true">
       {Array.from({ length: rows * cols }, (_, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={i} alt="" src={ESRI(z, y0 + Math.floor(i / cols), x0 + (i % cols))} loading="lazy" />
+        <img key={i} alt="" src={ESRI(z, y0 + Math.floor(i / cols), x0 + (i % cols))} />
       ))}
     </div>
   );
@@ -115,7 +115,7 @@ export default function Landing() {
             <>
               <i className={`hplot${heroOn ? " ok" : ""}`} style={{ left: pos.x, top: pos.y }} />
               <div className={`hlab${heroOn ? " ok" : ""}`} style={{ left: pos.x + 32, top: pos.y - 20 }}>
-                <b dir="ltr">{heroPlot}</b> · {heroOn ? T.stamped : T.checkedIn}{!latest && ` · ${L.exampleMap}`}
+                <b dir="ltr">{heroPlot}</b>{sep(lang)}{heroOn ? T.stamped : T.checkedIn}{!latest && `${sep(lang)}${L.exampleMap}`}
               </div>
             </>
           )}
@@ -242,7 +242,7 @@ export default function Landing() {
                   <li key={s.id} className="stopr" style={{ gridTemplateColumns: "28px minmax(0,1fr)" }}>
                     {s.kind ? <span className="pinm"><Picto kind={s.kind} size={16} /></span> : <i className="mk" style={{ margin: "0 8px" }} />}
                     <div>
-                      {fill(L.stop, { n: i + 1 })} · <span dir="ltr">{s.plot ?? (s.kind ? DICTS[lang].kinds[s.kind] : "")}</span>
+                      {fill(L.stop, { n: fmtNum(i + 1, lang) })}{sep(lang)}<span dir="ltr">{s.plot ?? (s.kind ? DICTS[lang].kinds[s.kind] : "")}</span>
                       <span className="meta">{s.kind ? fill(L.pinned, { when: fmtAgo(s.t, lang) }) : fill(L.inNoStamp, { when: fmtDay(s.t, lang) })}</span>
                     </div>
                   </li>

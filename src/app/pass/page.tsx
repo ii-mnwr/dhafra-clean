@@ -7,7 +7,7 @@ import { Pass } from "@/components/v4/Pass";
 import { useI18n, fill } from "@/lib/i18n";
 import { cleanSeasons, readPasses, removePass, savePass, type Pass as PassRec } from "@/lib/passes";
 import { areaName } from "@/lib/areas";
-import { fmtTime } from "@/lib/fmt";
+import { fmtTime, sep } from "@/lib/fmt";
 import { UNDO_MS } from "@/lib/store";
 
 // The pass wallet: every pass this phone has kept. Nothing here needs an account.
@@ -69,10 +69,10 @@ export default function Wallet() {
                 )}
                 {p.outAt && p.clean && <Link className="btn" href={`/pass/share?id=${p.id}`}>{t.shareCard}</Link>}
                 {canUndoOut && p.clean && (
-                  <button className="lnk" onClick={() => undoStamp(p)}>{t.undoStamp} · {fill(t.until, { time: fmtTime(p.outAt! + UNDO_MS, lang) })}</button>
+                  <button className="lnk" onClick={() => undoStamp(p)}>{t.undoStamp}{sep(lang)}{fill(t.until, { time: fmtTime(p.outAt! + UNDO_MS, lang) })}</button>
                 )}
                 {canUndoIn && (
-                  <button className="lnk" onClick={() => undoCheckin(p)}>{t.undoCheckin} · {fill(t.until, { time: fmtTime(p.inAt! + UNDO_MS, lang) })}</button>
+                  <button className="lnk" onClick={() => undoCheckin(p)}>{t.undoCheckin}{sep(lang)}{fill(t.until, { time: fmtTime(p.inAt! + UNDO_MS, lang) })}</button>
                 )}
                 <button className="lnk dim" onClick={() => forget(p)}>{t.forget}</button>
               </div>

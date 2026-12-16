@@ -1,5 +1,5 @@
 "use client";
-import { fmtDay, fmtNum, fmtParty, fmtTime, type Lang } from "@/lib/fmt";
+import { fmtDay, fmtNum, fmtParty, fmtTime, sep, type Lang } from "@/lib/fmt";
 import { DICTS, fill } from "@/lib/i18n";
 import { Stamp } from "./Stamp";
 import { WeaveRow } from "./Weave";
@@ -57,7 +57,7 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
   const stamped = !!v.outAt && v.clean === true;
   const leftSome = !!v.outAt && v.clean === false;
   const yr = (y: number) => (ar ? fmtNum(y, "ar").replace(/٬/g, "") : String(y));
-  const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(" · ");
+  const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(sep(lang));
   return (
     <div className={`pass${compact ? " compact" : ""}`} lang={lang} dir={ar ? "rtl" : "ltr"}>
       <Fibre />

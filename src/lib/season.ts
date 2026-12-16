@@ -1,5 +1,5 @@
-import type { Checkin, Checkout, Pin } from "./store";
-import { AREAS } from "./areas";
+import type { Check, Checkin, Checkout, Pin } from "./store";
+import { AREAS, areaOf } from "./areas";
 import { ROUTE_HOURS } from "./constants";
 
 // The Liwa festival runs from December into January. A season is named by the year it starts in:
@@ -27,7 +27,13 @@ export const countsClean = (c: Checkout) => c.clean && !c.early;
 
 export type Ledger = {
   visits: number; // camps that used a plot this season (check-ins, plus check-outs that never checked in)
-  clean: number; // of those, stamped clean or found clean by a crew
+  clean: number; // of those, clean: a crew's check decides when there is one, else the stamp or a crew walk
+  // Who says it was clean (the split that makes the rate more than the camper's word):
+  stampedClean: number; // visits a camper stamped clean (counted stamps only)
+  crewClean: number; // visits a crew found clean: a check that said clean, or an unstamped plot walked clean
+  spotChecked: number; // camper-stamped clean visits a crew went back and checked
+  spotAgree: number; // of those, the crew found them clean as stamped
+  bags: number; // bags crews carried away from checked plots this season
   unstamped: number; // checked in more than ROUTE_HOURS ago, no stamp, not walked by a crew
   medianClearMin: number | null; // litter pin to "cleared" by a crew
   areas: { en: string; ar: string; visits: number; clean: number }[];
@@ -36,17 +42,43 @@ export type Ledger = {
   latest: { plot: string; t: number; lat?: number; lng?: number } | null;
 };
 
-export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], now = Date.now()): Ledger {
+// One row per visit: the plot, when it ended (or began, if still open), what the camper said, and what a crew
+// found. A crew's check wins over the camper's stamp.
+type Row = { plot: string; t: number; stamped: boolean; walked: boolean; check: Check | null; clean: boolean };
+function visitRows(ins: Checkin[], outs: Checkout[], checks: Check[]): Row[] {
+  const byCo = new Map(checks.map((k) => [k.checkoutId, k]));
+  const res = resolveCheckins(ins, outs);
+  const linked = new Set(res.map((r) => r.out?.id).filter(Boolean));
+  const loose = outs.filter((c) => !linked.has(c.id));
+  const row = (plot: string, t: number, out: Checkout | null, walked: boolean): Row => {
+    const stamped = !!out && countsClean(out);
+    const check = out ? byCo.get(out.id) ?? null : null;
+    return { plot, t, stamped, walked, check, clean: check ? check.clean : stamped || walked };
+  };
+  return [
+    ...res.map((r) => row(r.ci.plot, r.out?.t ?? r.ci.clearedAt ?? r.ci.t, r.out, !r.out && !!r.ci.clearedAt)),
+    ...loose.map((c) => row(c.plot, c.t, c, false)),
+  ];
+}
+
+const WEEK = 7 * 24 * HOUR;
+// The local norm for the Done screen: true when the plot's area had at least 5 visits in the last 7 days and
+// at least 60% were left clean. Never a negative norm: below the bar the screen says nothing.
+export function areaNorm(plot: string, checkins: Checkin[], checkouts: Checkout[], checks: Check[], now = Date.now()) {
+  const a = areaOf(plot);
+  if (!a) return false;
+  const inArea = (p: string) => areaOf(p) === a;
+  const rows = visitRows(checkins.filter((c) => inArea(c.plot)), checkouts.filter((c) => inArea(c.plot)), checks).filter((r) => now - r.t <= WEEK);
+  const clean = rows.filter((r) => r.clean).length;
+  return rows.length >= 5 && clean / rows.length >= 0.6;
+}
+
+export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], checks: Check[] = [], now = Date.now()): Ledger {
   const season = seasonOf(now);
   const ins = checkins.filter((c) => seasonOf(c.t) === season);
   const outs = checkouts.filter((c) => seasonOf(c.t) === season);
   const res = resolveCheckins(ins, outs);
-  const linked = new Set(res.map((r) => r.out?.id).filter(Boolean));
-  const loose = outs.filter((c) => !linked.has(c.id));
-  const rows = [
-    ...res.map((r) => ({ plot: r.ci.plot, clean: !!((r.out && countsClean(r.out)) || r.ci.clearedAt) })),
-    ...loose.map((c) => ({ plot: c.plot, clean: countsClean(c) })),
-  ];
+  const rows = visitRows(ins, outs, checks);
   const unstamped = res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > ROUTE_HOURS * HOUR).length;
   const mins = pins
     .filter((p) => p.status === "cleared" && p.clearedAt)
@@ -65,6 +97,11 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
   return {
     visits: rows.length,
     clean: rows.filter((r) => r.clean).length,
+    stampedClean: rows.filter((r) => r.stamped).length,
+    crewClean: rows.filter((r) => (r.check ? r.check.clean : r.walked)).length,
+    spotChecked: rows.filter((r) => r.stamped && r.check).length,
+    spotAgree: rows.filter((r) => r.stamped && r.check?.clean).length,
+    bags: checks.filter((k) => seasonOf(k.t) === season).reduce((n, k) => n + k.bags, 0),
     unstamped,
     medianClearMin,
     areas,

@@ -2,6 +2,15 @@ import { crewOk, deletePin, getPin, savePin } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+// Public, for the phone that sent the pin: is it still open, and when did a crew collect it.
+// Nothing else (no place, no note, no kind). Pin ids are 80 random bits, held only by the sender's phone.
+export async function GET(_req: Request, ctx: Ctx) {
+  const { id } = await ctx.params;
+  const pin = await getPin(id);
+  if (!pin) return Response.json({ error: "missing" }, { status: 404, headers: { "cache-control": "no-store" } });
+  return Response.json({ status: pin.status, clearedAt: pin.clearedAt ?? null }, { headers: { "cache-control": "no-store" } });
+}
+
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const b = await req.json().catch(() => null);

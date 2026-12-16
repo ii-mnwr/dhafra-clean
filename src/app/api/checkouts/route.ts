@@ -1,4 +1,4 @@
-import { addCheckout, getCheckin, listCheckouts, newId, newToken, normPlot, readLatLng, type Checkout } from "@/lib/store";
+import { addCheckout, getCheckin, listCheckouts, listChecks, newId, newToken, normPlot, readLatLng, type Checkout } from "@/lib/store";
 import { crewOnly, isCrew, tooMany } from "@/lib/guard";
 import { MIN_STAY_MS } from "@/lib/constants";
 
@@ -13,7 +13,10 @@ export async function GET(req: Request) {
   if (!crew && !plot) return crewOnly();
   let list = await listCheckouts();
   if (plot) list = list.filter((c) => c.plot === plot).slice(0, 5);
-  return Response.json({ checkouts: crew ? list.map(pub) : list.map(bare) }, { headers: { "cache-control": "no-store" } });
+  if (!crew) return Response.json({ checkouts: list.map(bare) }, { headers: { "cache-control": "no-store" } });
+  // Crews see their own checks next to each visit.
+  const checks = new Map((await listChecks()).map((k) => [k.checkoutId, k]));
+  return Response.json({ checkouts: list.map((c) => ({ ...pub(c), check: checks.get(c.id) ?? null })) }, { headers: { "cache-control": "no-store" } });
 }
 
 const QUEUE_MS = 48 * 3600 * 1000;

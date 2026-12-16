@@ -209,7 +209,7 @@ textarea.in { resize: vertical; }
 /* The pledge row (full pass): the promise in words beside a dashed outline the size of the stamp. The slot is
    144 px: a 120 px stamp with 12 px clear on every side, so the ink never touches text. */
 .prow { display: grid; grid-template-columns: minmax(0, 1fr) 144px; align-items: center; gap: 4px; padding-inline-start: 16px; border-top: 1px solid rgba(27, 23, 20, 0.22); }
-.ptext b { display: block; font-size: 18px; font-weight: 650; line-height: 1.3; }
+.ptext b { display: block; font-size: 18px; font-weight: 650; line-height: 1.3; text-wrap: balance; }
 .pass[lang="ar"] .ptext b { font-size: 20px; line-height: 1.5; }
 .ptext small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--goat-dim); }
 .pass[lang="ar"] .ptext small { font-size: 16px; line-height: 1.6; }

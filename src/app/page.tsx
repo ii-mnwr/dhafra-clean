@@ -114,7 +114,7 @@ export default function Landing() {
           {loaded && pos && (
             <>
               <i className={`hplot${heroOn ? " ok" : ""}`} style={{ left: pos.x, top: pos.y }} />
-              <div className={`hlab${heroOn ? " ok" : ""}`} style={{ left: pos.x + 32, top: pos.y - 20 }}>
+              <div className={`hlab${heroOn ? " ok" : ""}`} style={pos.x > 520 ? { left: pos.x - 12, top: pos.y - 20, transform: "translateX(-100%)" } : { left: pos.x + 32, top: pos.y - 20 }}>
                 <b dir="ltr">{heroPlot}</b>{sep(lang)}{heroOn ? T.stamped : T.checkedIn}{!latest && `${sep(lang)}${L.exampleMap}`}
               </div>
             </>

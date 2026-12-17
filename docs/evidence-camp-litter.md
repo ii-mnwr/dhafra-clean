@@ -23,6 +23,10 @@ Public, first-hand accounts and figures collected 16 Dec 2026. This is evidence 
 - Clean Up UAE, Al Qudra, Dec 2021: 13,650 kg collected by 4,923 volunteers.
 - Unverified: a Liwa camp operator reportedly hired 60 workers for two weeks to clear trash left from earlier festivals (KADN feature, link now redirects).
 
+## What the litter harms
+- Camels: plastic bags and rope eaten by dromedaries form masses of 3 to 64 kg in the gut; about 1% of camel deaths in the UAE (300 of some 30,000 camels examined at Dubai's Central Veterinary Research Laboratory since 2008). Eriksen, Lusher, Nixon and Wernery, "The plight of camels eating plastic waste", Journal of Arid Environments, 2021. Press: https://www.thenationalnews.com/uae/environment/uae-recycling-hundreds-of-uae-camels-have-died-from-eating-plastic-bags-study-shows-1.1117788 · https://english.alarabiya.net/News/gulf/2021/04/27/Plastic-left-by-campers-in-UAE-s-deserts-is-killing-dozens-of-camels-Vet-expert ("Plastic left by campers in UAE's deserts is killing camels")
+- The home page says "about one in a hundred camels that die in the UAE", the paper's own figure; the researchers note it needs confirming by further studies.
+
 ## What it tells the design
 - Litter builds within a day and returns every season: the moment to act is when a camp is struck.
 - Clean-ups are rare, volunteer-run and self-funded: crews need to know where, not search.

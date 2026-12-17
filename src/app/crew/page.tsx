@@ -81,6 +81,9 @@ export default function Crew() {
   // Unstamped plots the hours filter hides right now: the empty route says so instead of "nothing to do".
   const hiddenN = useMemo(() => new Set(openCis.filter((c) => now - c.t < minH * HOUR).map((c) => c.plot)).size, [openCis, now, minH]);
   const stats = usePoll<{ ledger: { bagsToday: number } }>("/api/stats", 15000, saved);
+  // Litter hotspots: every located report this season, open or cleared.
+  const [showHeat, setShowHeat] = useState(false);
+  const heat: [number, number][] = useMemo(() => pinList.filter((p) => p.lat != null && p.lng != null).map((p) => [p.lng!, p.lat!]), [pinList]);
   // Clearing a stop or a pin asks how many bags first.
   const [clearing, setClearing] = useState<string | null>(null);
 
@@ -267,9 +270,15 @@ export default function Crew() {
       {err && <p className="err" role="alert">{err}</p>}
       <div className="crew-grid">
         <div className="mapbox">
-          <CrewMap plots={mapPlots} pins={mapPins} route={route} onSelect={select} failText={t.mapFail} legend={{ open: t.legendOpen, clean: t.legendClean, litter: t.legendLitter }} />
+          <CrewMap plots={mapPlots} pins={mapPins} route={route} onSelect={select} failText={t.mapFail} legend={{ open: t.legendOpen, clean: t.legendClean, litter: t.legendLitter }} heat={heat} showHeat={showHeat} />
         </div>
         <section style={{ minWidth: 0 }}>
+          {saved && (
+            <div className="toolbar" style={{ marginBottom: 8 }}>
+              <button className="clr plain" aria-pressed={showHeat} onClick={() => setShowHeat((v) => !v)}>{showHeat ? t.heatOff : t.heatOn}</button>
+              <a className="clr plain" href="/api/geo" target="_blank" rel="noopener">{t.geoFeed}</a>
+            </div>
+          )}
           <div className="seg" role="tablist" aria-label={t.crew} style={{ marginBottom: 8 }}>
             <button role="tab" id="tab-route" aria-controls="panel-route" aria-selected={tab === "route"} tabIndex={tab === "route" ? 0 : -1} onClick={() => setTab("route")} onKeyDown={onTabKey}>{t.routeTab}{stops.length > 0 && <>{S}{fmtNum(stops.length, lang)}</>}</button>
             <button role="tab" id="tab-pins" aria-controls="panel-pins" aria-selected={tab === "pins"} tabIndex={tab === "pins" ? 0 : -1} onClick={() => setTab("pins")} onKeyDown={onTabKey}>{t.pinsTab}</button>

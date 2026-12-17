@@ -38,7 +38,9 @@ function Ripple() {
   );
 }
 
-export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
+export function CrewMap({ plots, pins, route, onSelect, failText, legend, heat = [], showHeat = false }: {
+  heat?: [number, number][]; // every litter report this season, open or cleared: where litter keeps happening
+  showHeat?: boolean;
   plots: MapPlot[];
   pins: MapPin[];
   route: [number, number][];
@@ -80,11 +82,19 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
             },
             topo: { type: "geojson", data: "/terrain/moreeb-contours.json" },
             route: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+            heat: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
           },
           layers: [
             { id: "sat", type: "raster", source: "sat", paint: NIGHT },
             { id: "topo", type: "line", source: "topo", filter: ["==", ["get", "idx"], 0], paint: { "line-color": "#EADBC0", "line-opacity": 0.2, "line-width": 1 } },
             { id: "topo-idx", type: "line", source: "topo", filter: ["==", ["get", "idx"], 1], paint: { "line-color": "#EADBC0", "line-opacity": 0.42, "line-width": 1.5 } },
+            // Litter hotspots: crest yellow to ember red, drawn under the route and the markers.
+            { id: "heat", type: "heatmap", source: "heat", layout: { visibility: "none" }, paint: {
+              "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 18, 16, 48],
+              "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.8, 16, 1.6],
+              "heatmap-opacity": 0.75,
+              "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.2, "rgba(242,201,76,0.35)", 0.5, "#F2C94C", 0.8, "#E2A65B", 1, "#C2452D"],
+            } },
             { id: "route", type: "line", source: "route", paint: { "line-color": "#E2A65B", "line-width": 2.5, "line-dasharray": [3, 3] } },
           ],
         },
@@ -105,6 +115,13 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
     };
   }, []);
 
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    (m.getSource("heat") as maplibregl.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: heat.map((c) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } })) });
+    if (m.getLayer("heat")) m.setLayoutProperty("heat", "visibility", showHeat ? "visible" : "none");
+  }, [heat, showHeat, ready]);
 
   useEffect(() => {
     const m = map.current;

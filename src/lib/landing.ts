@@ -5,7 +5,7 @@ export const LANDING = {
     nav: { pin: "Pin litter", passes: "My passes", crew: "Crew", signs: "Plot signs" },
     // The problem, in words, with the one number on the first screen (Abu Dhabi Media Office, 20 Feb 2026:
     // Liwa International Festival 2025–26, more than 700,000 visitors).
-    problem: "Last season, more than 700,000 people came to the Liwa festival. There is one dune.",
+    problem: "Last season, more than 700,000 people came to the Liwa festival. There is one dune, and the camels graze it after we leave: plastic bags kill about one in a hundred camels that die in the UAE.",
     problemAsk: "Leave your plot as you found it.",
     latestTag: "Latest stamp · {day}",
     wasLeftClean: "was left clean.",
@@ -66,7 +66,7 @@ export const LANDING = {
   },
   ar: {
     nav: { pin: "أبلغ عن مخلفات", passes: "بطاقاتي", crew: "الفرق", signs: "لوحات المواقع" },
-    problem: "في الموسم الماضي زار مهرجان ليوا أكثر من ٧٠٠ ألف زائر، والكثيب واحد.",
+    problem: "في الموسم الماضي زار مهرجان ليوا أكثر من ٧٠٠ ألف زائر، والكثيب واحد، ترعاه الإبل بعد رحيلنا: الأكياس البلاستيكية تقتل نحو واحد من كل مئة جمل يموت في الإمارات.",
     problemAsk: "اترك موقعك كما وجدته.",
     latestTag: "آخر ختم، {day}",
     wasLeftClean: "تُرك نظيفاً.",

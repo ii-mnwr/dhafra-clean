@@ -17,7 +17,7 @@
 
 No app install, no accounts, no personal data. A crew phone and printed signs are the only physical needs.
 
-## What we measure (all live in the public ledger)
+## What we measure (all live in the public ledger at `/api/stats`; the front page shows the plots left as found)
 | Measure | How | Pilot target |
 |---|---|---|
 | Camps that stamp out | Share of checked-in camps that stamp their pass | 60% or more |

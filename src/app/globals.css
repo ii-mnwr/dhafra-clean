@@ -676,9 +676,21 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
   .lm-nav .lockup .lk-rule { height: 16px; }
   .lm-nav .lockup .mark { width: 24px; height: auto; }
 }
-/* a phone camper screen keeps one row: under 400 px the lockup keeps the mark and the screen's own script */
-@media (max-width: 400px) {
+/* a camper screen keeps one row: when its top bar is under 470 px (big phones too) the lockup keeps the mark and the screen's own script */
+.topbar { container: tb / inline-size; }
+@container tb (max-width: 470px) {
   .topbar .lockup .lk-rule, :root[lang="ar"] .topbar .lockup .lk-en, :root:not([lang="ar"]) .topbar .lockup .lk-ar { display: none; }
+}
+@container tb (max-width: 340px) {
+  .topbar .lockup { gap: 6px; }
+  .topbar .lockup .mark { width: 22px; height: auto; }
+  .topbar .lockup .lk-ar { font-size: 14px; }
+  .topbar .lockup .lk-en { font-size: 16px; }
+  .topbar .tb-home { gap: 4px; }
+  .topbar .tb-btn { padding: 0 10px; }
+}
+@container tb (max-width: 290px) { .topbar .lockup .lk-ar, .topbar .lockup .lk-en { display: none; } } /* 320 px phones: the mark alone; the link keeps the name for screen readers */
+@media (max-width: 400px) {
   .lm-nav .lockup .lk-rule, .lm-nav .lockup .lk-en { display: none; } /* the front page keeps Arabic leading: mark + «تل مرعب نظيف» */
 }
 

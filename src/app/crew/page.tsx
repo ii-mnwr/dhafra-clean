@@ -235,7 +235,7 @@ export default function Crew() {
       <Marker pin={p} />
       <div style={{ minWidth: 0 }}>
         {/* the correction is booked above the entry; the entry gets one line through it and stays readable */}
-        {struck && <span className="booked">{p.clearedAt ? fill(t.clearedBooked, { time: `${fmtDay(p.clearedAt, lang)} ${fmtTime(p.clearedAt, lang)}` }) : t.cleared}{p.bags != null && `${S}${fmtBags(p.bags, lang)}`}</span>}
+        {struck && <span className="booked">{p.clearedAt ? fill(t.clearedBooked, { time: `${fmtDay(p.clearedAt, lang)} ${fmtTime(p.clearedAt, lang)}` }) : t.cleared}{/* bags of a whole stop are counted once, on its first item, so a pin with 0 says nothing rather than "no bags" */}{!!p.bags && `${S}${fmtBags(p.bags, lang)}`}</span>}
         {struck ? (
           <>
             <b><s>{t.kinds[p.kind]}{p.plot && <>{S}<span dir="ltr">{p.plot}</span></>}{S}{fmtTime(p.t, lang)}</s></b>

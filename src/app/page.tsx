@@ -172,7 +172,7 @@ export default function Landing() {
             <p className="prob enter">{L.problem} <b>{L.problemAsk}</b></p>
             {loaded && latest && <span className="kick">{fill(L.latestTag, { day: fmtDayWord(latest.t, lang, now || latest.t) })}</span>}
             <div className="d1 big enter" dir="ltr" style={{ fontSize: 176, textAlign: lang === "ar" ? "right" : "left" }}>{loaded ? heroPlot : " "}</div>
-            <div className={lang === "ar" ? "mid enter e2" : "d1 mid enter e2"} style={lang === "ar" ? { fontSize: 64, fontWeight: 700, lineHeight: 1.3, marginTop: 8 } : { fontSize: 72, marginTop: 8 }}>{L.wasLeftClean}</div>
+            <div className={lang === "ar" ? "mid enter e2" : "d1 mid enter e2"} style={lang === "ar" ? { fontSize: 64, fontWeight: 700, lineHeight: 1.3, marginTop: 8 } : { fontSize: 72, marginTop: 8 }}>{latest ? L.wasLeftClean : L.heroAsk}</div>
             <p className="lede enter e3" style={{ marginTop: 28 }}>
               {loaded && (latest ? L.heroReal : L.heroExample)}
             </p>
@@ -295,13 +295,15 @@ export default function Landing() {
         {lg && lg.visits > 0 ? (
           <>
             <div className="ledger3 reveal r2">
+              {/* The crew's own look leads: it is the number a camper cannot make up. */}
+              {lg.spotChecked > 0 && <div><div className="d1" style={{ fontSize: 80 }}>{fill(L.ofN, { a: n(lg.spotAgree), b: n(lg.spotChecked) })}</div><p>{L.spotP}</p></div>}
               <div><div className="d1" style={{ fontSize: 80 }}>{fmtPct(rate!, lang)}</div><p>{L.rateP}</p></div>
               {/* A lone zero in Arabic-Indic digits (٠) reads as a dot, so zero is said in words. */}
               <div><div className="d1" style={{ fontSize: 80 }}>{lg.unstamped ? n(lg.unstamped) : L.none}</div><p>{fill(lg.unstamped ? L.unstampedP : L.unstampedNoneP, { h: fmtNum(ROUTE_HOURS, lang) })}</p></div>
-              <div>
+              {!lg.spotChecked && <div>
                 <div className="d1" style={{ fontSize: 80 }}>{lg.medianClearMin == null ? "—" : lg.medianClearMin < 1 ? L.underMin : fill(L.min, { n: n(lg.medianClearMin) })}</div>
                 <p>{lg.medianClearMin == null ? L.noMedian : L.medianP}</p>
-              </div>
+              </div>}
             </div>
             {/* Who says it was clean: the camper's stamp and the crew's own look, side by side. */}
             <div className="split reveal" style={{ marginTop: 72, maxWidth: 720 }}>
@@ -310,11 +312,14 @@ export default function Landing() {
                 {([
                   [L.splitStamped, lg.stampedClean],
                   [L.splitCrew, lg.crewClean],
+                  [L.splitCleared, lg.crewCleared],
                   [L.splitSpot, lg.spotChecked],
-                  ...(lg.spotChecked ? [[L.splitAgree, lg.spotAgree] as [string, number]] : []),
+                  ...(lg.spotChecked ? [[L.splitAgree, fill(L.ofN, { a: n(lg.spotAgree), b: n(lg.spotChecked) })] as [string, string]] : []),
                   [L.splitBags, lg.bags],
-                ] as [string, number][]).map(([k, v]) => (
-                  <div key={k}><dt>{k}</dt><dd className="d1">{v ? n(v) : L.none}</dd></div>
+                  ...(lg.unverified ? [[L.splitLoose, lg.unverified] as [string, number]] : []),
+                  ...(lg.spotChecked && lg.medianClearMin != null ? [[L.medianShort, lg.medianClearMin < 1 ? L.underMin : fill(L.min, { n: n(lg.medianClearMin) })] as [string, string]] : []),
+                ] as [string, number | string][]).map(([k, v]) => (
+                  <div key={k}><dt>{k}</dt><dd className="d1">{typeof v === "string" ? v : v ? n(v) : L.none}</dd></div>
                 ))}
               </dl>
               <p style={{ fontSize: 16, color: "var(--goat-dim)", marginTop: 12 }}>{L.splitP}</p>

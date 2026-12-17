@@ -12,25 +12,35 @@ export function seasonOf(t: number) {
 
 export const HOUR = 3600 * 1000;
 
-// A check-in is resolved when the same camp stamped it (linked by id) or anybody checked the plot out
-// after it, or a crew walked it and marked it cleared.
+// A check-in is resolved when the same camp stamped it (linked by id), or when a stamp with no link came on
+// the same plot after it. A stamp with no link resolves at most ONE check-in: the latest one before it that
+// is still open. So one stamp can never close three camps' visits. Or a crew walked it and marked it cleared.
 export function resolveCheckins(checkins: Checkin[], checkouts: Checkout[]) {
   const byId = new Map(checkouts.filter((c) => c.checkinId).map((c) => [c.checkinId!, c]));
-  return checkins.map((ci) => {
-    const out = byId.get(ci.id) ?? checkouts.find((c) => !c.checkinId && c.plot === ci.plot && c.t >= ci.t);
-    return { ci, out: out ?? null };
-  });
+  const out = new Map<string, Checkout>();
+  for (const ci of checkins) { const o = byId.get(ci.id); if (o) out.set(ci.id, o); }
+  const loose = checkouts.filter((c) => !c.checkinId).sort((a, b) => a.t - b.t);
+  for (const c of loose) {
+    const open = checkins
+      .filter((ci) => ci.plot === c.plot && ci.t <= c.t && !out.has(ci.id) && !ci.clearedAt)
+      .sort((a, b) => b.t - a.t)[0];
+    if (open) out.set(open.id, c);
+  }
+  return checkins.map((ci) => ({ ci, out: out.get(ci.id) ?? null }));
 }
 
 // A stamp counts as clean unless it came within MIN_STAY of the same phone's check-in (flagged "early").
 export const countsClean = (c: Checkout) => c.clean && !c.early;
 
 export type Ledger = {
-  visits: number; // camps that used a plot this season (check-ins, plus check-outs that never checked in)
-  clean: number; // of those, clean: a crew's check decides when there is one, else the stamp or a crew walk
+  visits: number; // camps that checked in on a plot this season: the rate's base. Stamps with no check-in are not visits.
+  clean: number; // of those, left clean: a crew's check decides when there is one, else the camper's stamp.
+  // A plot a crew had to clear is NOT clean: the crew cleaned up after the camp.
   // Who says it was clean (the split that makes the rate more than the camper's word):
   stampedClean: number; // visits a camper stamped clean (counted stamps only)
-  crewClean: number; // visits a crew found clean: a check that said clean, or an unstamped plot walked clean
+  crewClean: number; // visits a crew checked and found clean
+  crewCleared: number; // checked in, never stamped, a crew had to go and clear it (counted as not clean)
+  unverified: number; // clean stamps with no check-in before them: shown on their own, never in the rate
   spotChecked: number; // camper-stamped clean visits a crew went back and checked
   spotAgree: number; // of those, the crew found them clean as stamped
   bags: number; // bags crews carried away from checked plots this season
@@ -43,21 +53,22 @@ export type Ledger = {
 };
 
 // One row per visit: the plot, when it ended (or began, if still open), what the camper said, and what a crew
-// found. A crew's check wins over the camper's stamp.
-type Row = { plot: string; t: number; stamped: boolean; walked: boolean; check: Check | null; clean: boolean };
+// found. A crew's check wins over the camper's stamp. A plot a crew had to clear is not clean. Rows from a stamp
+// with no check-in are marked loose: they are listed, but they are not visits and never move the rate.
+type Row = { plot: string; t: number; stamped: boolean; walked: boolean; check: Check | null; clean: boolean; loose: boolean };
 function visitRows(ins: Checkin[], outs: Checkout[], checks: Check[]): Row[] {
   const byCo = new Map(checks.map((k) => [k.checkoutId, k]));
   const res = resolveCheckins(ins, outs);
   const linked = new Set(res.map((r) => r.out?.id).filter(Boolean));
   const loose = outs.filter((c) => !linked.has(c.id));
-  const row = (plot: string, t: number, out: Checkout | null, walked: boolean): Row => {
+  const row = (plot: string, t: number, out: Checkout | null, walked: boolean, isLoose: boolean): Row => {
     const stamped = !!out && countsClean(out);
     const check = out ? byCo.get(out.id) ?? null : null;
-    return { plot, t, stamped, walked, check, clean: check ? check.clean : stamped || walked };
+    return { plot, t, stamped, walked, check, clean: check ? check.clean : stamped && !walked, loose: isLoose };
   };
   return [
-    ...res.map((r) => row(r.ci.plot, r.out?.t ?? r.ci.clearedAt ?? r.ci.t, r.out, !r.out && !!r.ci.clearedAt)),
-    ...loose.map((c) => row(c.plot, c.t, c, false)),
+    ...res.map((r) => row(r.ci.plot, r.out?.t ?? r.ci.clearedAt ?? r.ci.t, r.out, !r.out && !!r.ci.clearedAt, false)),
+    ...loose.map((c) => row(c.plot, c.t, c, false, true)),
   ];
 }
 
@@ -68,7 +79,7 @@ export function areaNorm(plot: string, checkins: Checkin[], checkouts: Checkout[
   const a = areaOf(plot);
   if (!a) return false;
   const inArea = (p: string) => areaOf(p) === a;
-  const rows = visitRows(checkins.filter((c) => inArea(c.plot)), checkouts.filter((c) => inArea(c.plot)), checks).filter((r) => now - r.t <= WEEK);
+  const rows = visitRows(checkins.filter((c) => inArea(c.plot)), checkouts.filter((c) => inArea(c.plot)), checks).filter((r) => !r.loose && now - r.t <= WEEK);
   const clean = rows.filter((r) => r.clean).length;
   return rows.length >= 5 && clean / rows.length >= 0.6;
 }
@@ -78,7 +89,8 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
   const ins = checkins.filter((c) => seasonOf(c.t) === season);
   const outs = checkouts.filter((c) => seasonOf(c.t) === season);
   const res = resolveCheckins(ins, outs);
-  const rows = visitRows(ins, outs, checks);
+  const all = visitRows(ins, outs, checks);
+  const rows = all.filter((r) => !r.loose);
   const unstamped = res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > ROUTE_HOURS * HOUR).length;
   const mins = pins
     .filter((p) => p.status === "cleared" && p.clearedAt)
@@ -98,7 +110,9 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
     visits: rows.length,
     clean: rows.filter((r) => r.clean).length,
     stampedClean: rows.filter((r) => r.stamped).length,
-    crewClean: rows.filter((r) => (r.check ? r.check.clean : r.walked)).length,
+    crewClean: rows.filter((r) => r.check?.clean).length,
+    crewCleared: rows.filter((r) => r.walked).length,
+    unverified: all.filter((r) => r.loose && r.stamped).length,
     spotChecked: rows.filter((r) => r.stamped && r.check).length,
     spotAgree: rows.filter((r) => r.stamped && r.check?.clean).length,
     bags: checks.filter((k) => seasonOf(k.t) === season).reduce((n, k) => n + k.bags, 0),

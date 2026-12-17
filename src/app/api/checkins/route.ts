@@ -5,7 +5,7 @@ const pub = ({ token: _t, ...c }: Checkin) => c;
 
 // Crew only: check-ins carry each camp's place, head count and times.
 export async function GET(req: Request) {
-  if (!isCrew(req)) return crewOnly();
+  if (!(await isCrew(req))) return crewOnly();
   const plot = normPlot(new URL(req.url).searchParams.get("plot"));
   let list = await listCheckins();
   if (plot) list = list.filter((c) => c.plot === plot);

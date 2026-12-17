@@ -35,7 +35,8 @@ function PinForm() {
     setLocState("busy");
     try { setLoc(await getLocation()); setLocState("idle"); } catch { setLocState("fail"); }
   }
-  const canSend = !!kind && (!!loc || (locState === "fail" && !!plot));
+  // The plot code is enough: with a plot in the link (from the sign or check-out) the location is optional.
+  const canSend = !!kind && (!!loc || !!urlPlot || (locState === "fail" && !!plot));
 
   async function send() {
     if (!canSend) return;
@@ -139,7 +140,7 @@ function PinForm() {
           </button>
         ))}
       </div>
-      <span className="field">{t.where}</span>
+      <span className="field">{urlPlot ? t.whereOptional : t.where}</span>
       <button type="button" className={`btn quiet${loc ? " ok" : ""}`} onClick={locate} disabled={locState === "busy"}>
         {locState === "busy" ? t.locating : loc ? t.gotLoc : t.useGps}
       </button>
@@ -155,7 +156,8 @@ function PinForm() {
       <textarea id="note" className="in" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.notePh} />
       {state === "error" && <p className="err" role="alert">{t.failed}</p>}
       {state === "busy" && <p className="err" role="alert">{t.busy}</p>}
-      <button className="btn" style={{ marginTop: 24 }} disabled={!canSend || state === "sending"} onClick={send}>
+      {!kind && <p className="dim" style={{ margin: "24px 0 0" }}>{t.pickKindFirst}</p>}
+      <button className="btn" style={{ marginTop: kind ? 24 : 8 }} disabled={!canSend || state === "sending"} onClick={send}>
         {state === "sending" ? t.sending : !loc && locState === "fail" && plot ? t.noGpsSend : t.send}
       </button>
     </>

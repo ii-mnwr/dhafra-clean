@@ -145,6 +145,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .step .b { display: flex; align-items: center; gap: 4px; }
 .step button { width: 44px; height: 44px; border: 2px solid var(--ink); display: grid; place-items: center; font-size: 20px; font-weight: 700; }
 .step output { min-width: 40px; text-align: center; font-family: var(--f); font-stretch: 66%; font-weight: 850; font-size: 28px; }
+.step .ppl-in { width: 56px; text-align: center; font-family: var(--f); font-stretch: 66%; font-weight: 850; font-size: 28px; background: transparent; border: 0; border-bottom: 1.5px dashed currentColor; color: inherit; padding: 0; }
 .field { display: block; font-size: 16px; font-weight: 650; margin: 24px 0 8px; }
 [lang="ar"] .field { font-size: 20px; }
 .in { width: 100%; min-height: 52px; padding: 12px 16px; border: 2px solid var(--ink); background: transparent; color: var(--ink); font: inherit; font-size: 16px; border-radius: 0; }
@@ -512,3 +513,5 @@ table.tok { border-collapse: collapse; margin-top: 40px; width: 100%; font-size:
 .stopr .meta.chk-no { color: var(--sig-litter); font-weight: 600; }
 .step button:disabled { opacity: 0.4; }
 .clr.warn:hover { background: var(--sig-litter); color: var(--ground); }
+.pass .crewnot { margin: 0; padding: 0 16px 16px; font-size: 14px; line-height: 20px; color: var(--ink, #39424A); }
+.pass[lang="ar"] .crewnot { font-family: var(--a); font-size: 16px; line-height: 26px; }

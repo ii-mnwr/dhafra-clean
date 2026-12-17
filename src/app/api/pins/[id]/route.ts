@@ -1,4 +1,5 @@
-import { crewOk, deletePin, getPin, savePin } from "@/lib/store";
+import { isCrew } from "@/lib/guard";
+import { deletePin, getPin, savePin } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -14,7 +15,7 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const b = await req.json().catch(() => null);
-  if (!crewOk(req.headers.get("x-crew-code"))) return Response.json({ error: "crew" }, { status: 401 });
+  if (!(await isCrew(req))) return Response.json({ error: "crew" }, { status: 401 });
   const pin = await getPin(id);
   if (!pin) return Response.json({ error: "missing" }, { status: 404 });
   const status = b?.status === "open" ? "open" : "cleared";
@@ -29,7 +30,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const pin = await getPin(id);
   if (!pin) return Response.json({ error: "missing" }, { status: 404 });
-  const crew = crewOk(req.headers.get("x-crew-code"));
+  const crew = (await isCrew(req));
   const own = !!pin.token && req.headers.get("x-undo-token") === pin.token && Date.now() - pin.t < 30 * 60 * 1000;
   if (!crew && !own) return Response.json({ error: "crew" }, { status: 401 });
   await deletePin(id);

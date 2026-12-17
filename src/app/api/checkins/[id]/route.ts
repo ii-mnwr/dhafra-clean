@@ -1,11 +1,12 @@
-import { crewOk, deleteCheckin, getCheckin, saveCheckin, UNDO_MS } from "@/lib/store";
+import { isCrew } from "@/lib/guard";
+import { deleteCheckin, getCheckin, saveCheckin, UNDO_MS } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // Crew only: mark an unstamped plot as walked and clean, or reopen it.
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
-  if (!crewOk(req.headers.get("x-crew-code"))) return Response.json({ error: "crew" }, { status: 401 });
+  if (!(await isCrew(req))) return Response.json({ error: "crew" }, { status: 401 });
   const c = await getCheckin(id);
   if (!c) return Response.json({ error: "missing" }, { status: 404 });
   const b = await req.json().catch(() => null);
@@ -20,7 +21,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const c = await getCheckin(id);
   if (!c) return Response.json({ error: "missing" }, { status: 404 });
-  const crew = crewOk(req.headers.get("x-crew-code"));
+  const crew = (await isCrew(req));
   const own = !!c.token && req.headers.get("x-undo-token") === c.token && Date.now() - c.t < UNDO_MS;
   if (!crew && !own) return Response.json({ error: "forbidden" }, { status: 403 });
   await deleteCheckin(id);

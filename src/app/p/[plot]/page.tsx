@@ -91,10 +91,10 @@ export default function PlotPage() {
         const last = (d.checkouts as Checkout[] | undefined)?.find((c) => c.clean);
         if (!last) return;
         const since = pass?.inAt ?? Date.now() - 3 * 86400 * 1000;
-        if (last.t > since && last.id !== pass?.checkoutId) setPrevStamp(last);
+        if (last.t > since && last.t !== pass?.outAt) setPrevStamp(last);
       })
       .catch(() => {});
-  }, [plot, mode, pass?.inAt, pass?.checkoutId]);
+  }, [plot, mode, pass?.inAt, pass?.outAt]);
 
   if (!plot) return <BadPlot />;
   if (mode === "loading") return <main className="screen" aria-busy="true" />;
@@ -158,7 +158,8 @@ export default function PlotPage() {
     let p: PassRec;
     if (r.ok) {
       const d = r.data;
-      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: true, checkoutId: d.checkout.id, checkoutToken: d.token };
+      // An early stamp is kept but not clean: no stamp, no sadu row and no share card on the pass.
+      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: !d.checkout.early, checkoutId: d.checkout.id, checkoutToken: d.token };
       setEarly(!!d.checkout.early);
     } else if (r.why === "offline") {
       // No signal: the stamp is kept on this phone and sent when the signal is back, with this time.
@@ -238,7 +239,10 @@ export default function PlotPage() {
               <span id="ppl">{t.people}</span>
               <span className="b" role="group" aria-labelledby="ppl">
                 <button type="button" aria-label={t.fewer} onClick={() => setPeople((n) => Math.max(1, n - 1))}>−</button>
-                <output aria-live="polite">{fmtNum(people, lang)}</output>
+                {/* Big camps are common (14 people, three cars): the number can be typed as well as stepped. */}
+                <input className="ppl-in" type="text" inputMode="numeric" aria-label={t.people} value={fmtNum(people, lang)}
+                  onChange={(e) => { const d = e.target.value.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, ""); setPeople(Math.min(60, Math.max(1, Number(d) || 1))); }}
+                  onFocus={(e) => e.target.select()} />
                 <button type="button" aria-label={t.more} onClick={() => setPeople((n) => Math.min(60, n + 1))}>+</button>
               </span>
             </div>

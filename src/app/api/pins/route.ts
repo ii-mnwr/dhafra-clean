@@ -4,7 +4,7 @@ const pub = ({ token: _t, ...p }: Pin) => p;
 
 // Crew only: pins carry places. The public page shows counts from /api/stats.
 export async function GET(req: Request) {
-  if (!isCrew(req)) return crewOnly();
+  if (!(await isCrew(req))) return crewOnly();
   const pins = await listPins();
   pins.sort((a, b) => b.t - a.t);
   return Response.json({ pins: pins.map(pub) }, { headers: { "cache-control": "no-store" } });

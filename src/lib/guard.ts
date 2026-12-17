@@ -1,4 +1,4 @@
-import { crewOk, underLimit } from "./store";
+import { crewOk, hits, underLimit } from "./store";
 
 // Server-only helpers for the API routes: who is asking, and how often.
 
@@ -8,7 +8,19 @@ export function ipOf(req: Request) {
   return fwd || req.headers.get("x-real-ip")?.trim() || "local";
 }
 
-export const isCrew = (req: Request) => crewOk(req.headers.get("x-crew-code"));
+// Is this a crew? A wrong code counts against the caller's IP: after 20 wrong codes in 10 minutes even the
+// right one is refused until the window passes, so the code cannot be guessed through any endpoint.
+const GUESSES = 20;
+export async function isCrew(req: Request) {
+  const code = req.headers.get("x-crew-code");
+  if (!code) return false;
+  const key = `cg:${ipOf(req)}`;
+  if (!crewOk(code)) {
+    await underLimit(key, GUESSES, WINDOW);
+    return false;
+  }
+  return (await hits(key, WINDOW)) <= GUESSES;
+}
 
 // Writes per IP: 30 in 10 minutes by default (a camp checks in, stamps, maybe pins: 3 or 4 writes).
 // WRITE_LIMIT raises it if a festival network puts many phones behind one address.

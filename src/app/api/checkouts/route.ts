@@ -1,15 +1,16 @@
-import { addCheckout, getCheckin, listCheckouts, listChecks, newId, newToken, normPlot, readLatLng, type Checkout } from "@/lib/store";
+import { addCheckout, getCheckin, listCheckins, listCheckouts, listChecks, newId, newToken, normPlot, readLatLng, type Checkout } from "@/lib/store";
 import { crewOnly, isCrew, tooMany } from "@/lib/guard";
 import { MIN_STAY_MS } from "@/lib/constants";
+import { countsClean } from "@/lib/season";
 
 const pub = ({ token: _t, ...c }: Checkout) => c;
 // What anyone may see about one plot: when it was last checked out, and whether it was stamped clean
-// (for the "someone stamped this plot" notice). No place, no link to a camp. The ledger decides what counts.
-const bare = (c: Checkout) => ({ id: c.id, t: c.t, plot: c.plot, clean: c.clean });
+// (for the "someone stamped this plot" notice). No id, no place, no link to a camp. The ledger decides what counts.
+const bare = (c: Checkout) => ({ t: c.t, plot: c.plot, clean: countsClean(c) });
 
 export async function GET(req: Request) {
   const plot = normPlot(new URL(req.url).searchParams.get("plot"));
-  const crew = isCrew(req);
+  const crew = await isCrew(req);
   if (!crew && !plot) return crewOnly();
   let list = await listCheckouts();
   if (plot) list = list.filter((c) => c.plot === plot).slice(0, 5);
@@ -35,8 +36,11 @@ export async function POST(req: Request) {
   const t = Number.isFinite(at) && at <= now && now - at <= QUEUE_MS ? Math.round(at) : now;
   const clean = !!b?.clean;
   // Stamped clean within minutes of this phone's own check-in: kept, flagged, not counted as clean.
+  // A stamp with no check-in id gets the same rule: any check-in on this plot in the last MIN_STAY makes it early
+  // (leaving the id out used to skip the rule).
   const ci = checkinId ? await getCheckin(checkinId) : null;
-  const early = clean && !!ci && ci.plot === plot && t - ci.t < MIN_STAY_MS;
+  const recent = !checkinId && clean && (await listCheckins()).some((x) => x.plot === plot && x.t <= t && t - x.t < MIN_STAY_MS);
+  const early = clean && ((!!ci && ci.plot === plot && t - ci.t < MIN_STAY_MS) || recent);
   const c: Checkout = {
     id: newId(),
     t,

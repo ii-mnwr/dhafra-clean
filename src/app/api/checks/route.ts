@@ -5,7 +5,7 @@ import { crewOnly, isCrew } from "@/lib/guard";
 // away (0–20). This is what makes the clean rate more than the camper's word: the ledger counts a crew's
 // verdict over the camper's stamp.
 export async function POST(req: Request) {
-  if (!isCrew(req)) return crewOnly();
+  if (!(await isCrew(req))) return crewOnly();
   const b = await req.json().catch(() => null);
   const id = typeof b?.checkoutId === "string" ? b.checkoutId : "";
   const co = id ? (await listCheckouts()).find((c) => c.id === id) : null;

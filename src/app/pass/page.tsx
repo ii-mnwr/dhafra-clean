@@ -20,7 +20,7 @@ type PinState = { status: "open" | "cleared" | "gone"; clearedAt: number | null;
 // last look is revealed once). Stamps: whether a crew went back and found the plot clean.
 function useWord(list: PassRec[] | null) {
   const [pins, setPins] = useState<{ list: MyPin[]; st: Record<string, PinState> }>({ list: [], st: {} });
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [checked, setChecked] = useState<Record<string, boolean>>({}); // checkout id: true clean, false litter found
   const ids = list?.filter((p) => p.outAt && p.clean && p.checkoutId).map((p) => p.checkoutId!).join(",") ?? "";
   useEffect(() => {
     let off = false;
@@ -40,7 +40,7 @@ function useWord(list: PassRec[] | null) {
       await Promise.all(ids.split(",").filter(Boolean).map(async (id) => {
         const r = await fetch(`/api/checkouts/${id}`, { cache: "no-store" }).catch(() => null);
         const d = r?.ok ? await r.json().catch(() => null) : null;
-        if (d?.checked?.clean) ch[id] = true;
+        if (d?.checked) ch[id] = !!d.checked.clean;
       }));
       if (off) return;
       // A pin revealed once stays revealed for this view; it is not replayed on the next poll.
@@ -129,7 +129,7 @@ export default function Wallet() {
           const canUndoIn = open && !!p.checkinToken && now - (p.inAt ?? 0) < UNDO_MS;
           return (
             <section key={p.id} aria-label={p.plot}>
-              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
+              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), crewNot: !!p.checkoutId && checked[p.checkoutId] === false, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
               <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
                 {open && (
                   <p style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>

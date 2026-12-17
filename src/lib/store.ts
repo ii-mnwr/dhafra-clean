@@ -199,7 +199,9 @@ export async function deleteCheck(checkoutId: string) {
 
 export function readLatLng(b: { lat?: unknown; lng?: unknown } | null) {
   const lat = Number(b?.lat), lng = Number(b?.lng);
-  const ok = b?.lat != null && b?.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  // Only places inside the Al Dhafra region are kept (a generous box around Liwa and the coast); a point
+  // elsewhere is dropped and the plot code alone is used.
+  const ok = b?.lat != null && b?.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && lat >= 22.6 && lat <= 24.4 && lng >= 51.4 && lng <= 55.1;
   return ok ? { lat: +lat.toFixed(5), lng: +lng.toFixed(5) } : null;
 }
 
@@ -210,6 +212,12 @@ export function crewOk(code: string | null) {
 
 // Fixed-window counter: true while this key has made no more than `limit` calls in the current window.
 // One rule for both stores: Redis INCR with a TTL, or a map in this process.
+// How many times a limiter key was hit in the current window, without counting this look.
+export async function hits(key: string, windowMs: number) {
+  const k = `mc:rl:${key}:${Math.floor(Date.now() / windowMs)}`;
+  if (!redis) return memRl.get(k) ?? 0;
+  return Number(await redis.get(k)) || 0;
+}
 export async function underLimit(key: string, limit: number, windowMs: number) {
   const w = Math.floor(Date.now() / windowMs);
   const k = `mc:rl:${key}:${w}`;

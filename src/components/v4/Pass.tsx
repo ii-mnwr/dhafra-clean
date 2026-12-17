@@ -15,6 +15,7 @@ export type PassView = {
   clean?: boolean;
   past: number[]; // earlier seasons this phone stamped this plot clean
   crewChecked?: boolean; // a crew went back after this camp left and found the plot clean
+  crewNot?: boolean; // a crew went back and found litter: the camper is told, plainly, once
 };
 
 function Fibre() {
@@ -131,6 +132,7 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
           </div>
         </div>
       </div>
+      {v.crewNot && stamped && <p className="crewnot" role="status">{t.crewNot}</p>}
       {v.crewChecked && stamped && (
         <div className="crewok">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M5 8.2l2 1.9L11 6" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>

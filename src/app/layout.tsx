@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Providers } from "@/lib/i18n";
+import { OfflineReady } from "@/components/OfflineReady";
 import "./globals.css";
 
 // v4 type families: Archivo (width axis, condensed for plot codes), IBM Plex Mono (the pass), IBM Plex Sans Arabic.
@@ -24,10 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" dir="ltr" className={`${archivo.variable} ${mono.variable} ${arabic.variable}`} suppressHydrationWarning>
       <head>
         {/* set theme and language before first paint, so night campers are not flashed with daylight */}
-        <script dangerouslySetInnerHTML={{ __html: `try{var n=localStorage.getItem("mc-night"),h=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",hour:"numeric",hour12:false}).format(Date.now());document.documentElement.dataset.theme=(n?n==="1":(h>=18||h<6))?"night":"day";var l=localStorage.getItem("mc-lang");if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var n=localStorage.getItem("mc-night"),h=+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",hour:"numeric",hour12:false}).format(Date.now());document.documentElement.dataset.theme=(n?n==="1":(h>=18||h<6||matchMedia("(prefers-color-scheme: dark)").matches))?"night":"day";var l=localStorage.getItem("mc-lang");if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}` }} />
       </head>
       <body>
         <Providers>{children}</Providers>
+        <OfflineReady />
       </body>
     </html>
   );

@@ -404,7 +404,8 @@ function readNight() {
   const n = localStorage.getItem("mc-night");
   if (n) return n === "1";
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "numeric", hour12: false }).format(Date.now()));
-  return h >= 18 || h < 6;
+  // A phone set to dark mode gets the night theme by day too (until the camper picks with the moon button).
+  return h >= 18 || h < 6 || matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 export function Providers({ children }: { children: ReactNode }) {

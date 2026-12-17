@@ -90,8 +90,8 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend, heat =
             { id: "topo-idx", type: "line", source: "topo", filter: ["==", ["get", "idx"], 1], paint: { "line-color": "#EADBC0", "line-opacity": 0.42, "line-width": 1.5 } },
             // Litter hotspots: crest yellow to ember red, drawn under the route and the markers.
             { id: "heat", type: "heatmap", source: "heat", layout: { visibility: "none" }, paint: {
-              "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 18, 16, 48],
-              "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.8, 16, 1.6],
+              "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 24, 16, 72],
+              "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 2.4],
               "heatmap-opacity": 0.75,
               "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.2, "rgba(242,201,76,0.35)", 0.5, "#F2C94C", 0.8, "#E2A65B", 1, "#C2452D"],
             } },

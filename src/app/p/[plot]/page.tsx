@@ -9,8 +9,8 @@ import { Stamp } from "@/components/v4/Stamp";
 import { Dune } from "@/components/v4/Dune";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, maybeLocation, send, type Checkin, type Checkout } from "@/lib/api";
-import { queue } from "@/lib/outbox";
-import { cleanSeasons, newPass, openPassFor, removePass, savePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
+import { OUTBOX_EVENT, queue } from "@/lib/outbox";
+import { cleanSeasons, getPass, newPass, openPassFor, readPasses, removePass, savePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
 import { UNDO_MS } from "@/lib/constants";
 import { areaName } from "@/lib/areas";
 import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
@@ -81,6 +81,20 @@ export default function PlotPage() {
     return () => { off = true; };
   }, [mode, plot]);
   const loc = useRef<Promise<{ lat: number; lng: number } | null> | null>(null);
+  // A stamp saved offline: when the outbox sends it, the screen says so instead of "will send" forever.
+  const [sentNow, setSentNow] = useState(false);
+  useEffect(() => {
+    if (!pass?.pending) return;
+    const id = pass.id;
+    const check = () => setTimeout(() => {
+      const p = getPass(id);
+      if (p && !p.pending) { setPass(p); setSentNow(true); }
+    }, 80);
+    window.addEventListener(OUTBOX_EVENT, check);
+    return () => window.removeEventListener(OUTBOX_EVENT, check);
+  }, [pass?.pending, pass?.id]);
+  // This phone already left this plot in the last 18 hours: the arrival screen says so first.
+  const leftRecently = useMemo(() => (mounted && plot ? readPasses().filter((p) => p.plot === plot && p.outAt && now - p.outAt < 18 * 3600 * 1000).sort((a, b) => b.outAt! - a.outAt!)[0] ?? null : null), [mounted, plot, now]);
 
   // Repeat notice: someone already stamped this plot after this camp arrived (or in the last 3 days, without a pass).
   useEffect(() => {
@@ -211,6 +225,7 @@ export default function PlotPage() {
           </p>
           {norm && <p className="norm" style={{ margin: "4px 0 0" }}>{fill(t.normLine, { area })}</p>}
           {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.savedOffline}</p>}
+          {sentNow && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.sentNow}</p>}
           {early && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.tooSoon}</p>}
           <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
           {(pass.checkoutToken || pass.pending) && now - pass.outAt < UNDO_MS && (
@@ -230,6 +245,12 @@ export default function PlotPage() {
             <h1 className="d1 code-xl" dir="ltr" style={{ margin: "32px 0 0", textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
             <p style={{ fontSize: lang === "ar" ? 24 : 20, margin: "8px 0 0" }}>{fill(t.yourPlot, { area })}</p>
             {note && <p className="note" role="status">{note}</p>}
+            {leftRecently && (
+              <p className="note" role="status">
+                {fill(leftRecently.clean ? t.leftCleanAt : t.leftAt, { time: fmtTime(leftRecently.outAt!, lang) })}{" "}
+                <Link href="/pass" style={{ color: "inherit", fontWeight: 650 }}>{t.seePass}</Link>
+              </p>
+            )}
             <div style={{ marginTop: "auto", paddingTop: 32 }}>
               <div className="info"><Picto kind="fire" size={28} /><span>{t.info1}<small>{t.info1h}</small></span></div>
               <div className="info"><Picto kind="bags" size={28} /><span>{t.info2}<small>{t.info2h}</small></span></div>
@@ -249,10 +270,8 @@ export default function PlotPage() {
             {err && <p className="err" role="alert">{err}</p>}
             <button className="btn" style={{ marginTop: 24 }} onClick={checkIn} disabled={busy}>{busy ? t.saving : t.getPass}</button>
             <p className="dim" style={{ textAlign: "center", margin: "8px 0 0" }}>{t.noSignup}</p>
-            <p className="dim" style={{ textAlign: "center", margin: "4px 0 0", display: "flex", gap: 4, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-              {t.noPassLeave}
-              <button className="lnk" style={{ margin: 0, color: "var(--ink)" }} onClick={() => { setNote(""); setMode("leave"); }}>{t.noPassLeaveGo}</button>
-            </p>
+            {/* Many camps only scan when they leave: the way out is a real button, not a small link. */}
+            <button className="btn quiet" style={{ marginTop: 16 }} onClick={() => { setNote(""); setMode("leave"); }}>{t.leavingNow}</button>
           </>
         ) : (
           <>

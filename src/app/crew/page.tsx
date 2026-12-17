@@ -16,8 +16,10 @@ type CrewCheckout = Checkout & { check?: { clean: boolean; bags: number; t: numb
 
 const CrewMap = dynamic(() => import("@/components/CrewMap").then((m) => m.CrewMap), { ssr: false });
 
+// One stop per plot: every unstamped check-in on it and every open pin that names it are one visit for the crew.
+// A pin with no plot (or on a plot with no open check-in) is its own stop.
 type Stop =
-  | { type: "plot"; id: string; plot: string; t: number; lat?: number; lng?: number; ci: Checkin }
+  | { type: "plot"; id: string; plot: string; t: number; lat?: number; lng?: number; cis: Checkin[]; pins: Pin[] }
   | { type: "pin"; id: string; plot?: string; t: number; lat?: number; lng?: number; pin: Pin };
 
 function km(a: { lat: number; lng: number }, b: { lat?: number; lng?: number }) {
@@ -59,15 +61,28 @@ export default function Crew() {
 
   // The morning route: plots checked in and never stamped (older than the chosen hours, not walked by a crew),
   // and every open litter pin. Nearest first from the crew's own location when they share it, else oldest first.
+  const openCis = useMemo(() => resolved.filter((r) => !r.out && !r.ci.clearedAt).map((r) => r.ci), [resolved]);
   const stops: Stop[] = useMemo(() => {
-    const s: Stop[] = [
-      ...resolved
-        .filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t >= minH * HOUR)
-        .map((r) => ({ type: "plot" as const, id: r.ci.id, plot: r.ci.plot, t: r.ci.t, lat: r.ci.lat, lng: r.ci.lng, ci: r.ci })),
-      ...pinList.filter((p) => p.status === "open").map((p) => ({ type: "pin" as const, id: p.id, plot: p.plot, t: p.t, lat: p.lat, lng: p.lng, pin: p })),
-    ];
+    const byPlot = new Map<string, Extract<Stop, { type: "plot" }>>();
+    for (const ci of openCis.filter((c) => now - c.t >= minH * HOUR).sort((a, b) => a.t - b.t)) {
+      const st = byPlot.get(ci.plot);
+      if (st) { st.cis.push(ci); if (st.lat == null && ci.lat != null) { st.lat = ci.lat; st.lng = ci.lng; } }
+      else byPlot.set(ci.plot, { type: "plot", id: ci.id, plot: ci.plot, t: ci.t, lat: ci.lat, lng: ci.lng, cis: [ci], pins: [] });
+    }
+    const loose: Stop[] = [];
+    for (const p of pinList.filter((x) => x.status === "open")) {
+      const st = p.plot ? byPlot.get(p.plot) : undefined;
+      if (st) { st.pins.push(p); if (st.lat == null && p.lat != null) { st.lat = p.lat; st.lng = p.lng; } }
+      else loose.push({ type: "pin", id: p.id, plot: p.plot, t: p.t, lat: p.lat, lng: p.lng, pin: p });
+    }
+    const s: Stop[] = [...byPlot.values(), ...loose];
     return s.sort((a, b) => (me ? km(me, a) - km(me, b) || a.t - b.t : a.t - b.t));
-  }, [resolved, pinList, now, minH, me]);
+  }, [openCis, pinList, now, minH, me]);
+  // Unstamped plots the hours filter hides right now: the empty route says so instead of "nothing to do".
+  const hiddenN = useMemo(() => new Set(openCis.filter((c) => now - c.t < minH * HOUR).map((c) => c.plot)).size, [openCis, now, minH]);
+  const stats = usePoll<{ ledger: { bagsToday: number } }>("/api/stats", 15000, saved);
+  // Clearing a stop or a pin asks how many bags first.
+  const [clearing, setClearing] = useState<string | null>(null);
 
   // Map: latest state of every located plot, plus pins. Route stops carry their number.
   const mapPlots: MapPlot[] = useMemo(() => {
@@ -75,14 +90,18 @@ export default function Crew() {
     const out: MapPlot[] = [];
     for (const r of resolved) {
       const lat = r.ci.lat ?? r.out?.lat, lng = r.ci.lng ?? r.out?.lng;
-      if (lat == null || lng == null) continue;
-      out.push({ id: r.ci.id, plot: r.ci.plot, lat, lng, clean: !!(r.out?.clean || r.ci.clearedAt), n: num.get(r.ci.id) });
+      if (lat == null || lng == null || (!r.out && r.ci.clearedAt)) continue; // cleared by a crew: off the map
+      out.push({ id: r.ci.id, plot: r.ci.plot, lat, lng, clean: !!(r.out?.clean && !r.out.early), n: num.get(r.ci.id) });
     }
     const linked = new Set(resolved.map((r) => r.out?.id));
     for (const c of coList) if (!linked.has(c.id) && c.lat != null && c.lng != null) out.push({ id: c.id, plot: c.plot, lat: c.lat, lng: c.lng, clean: c.clean });
     return out;
   }, [resolved, coList, stops]);
-  const num = useMemo(() => new Map(stops.map((s, i) => [s.id, i + 1])), [stops]);
+  const num = useMemo(() => {
+    const m = new Map<string, number>();
+    stops.forEach((s, i) => { m.set(s.id, i + 1); if (s.type === "plot") { s.cis.forEach((c) => m.set(c.id, i + 1)); s.pins.forEach((p) => m.set(p.id, i + 1)); } });
+    return m;
+  }, [stops]);
   const mapPins: MapPin[] = useMemo(() => pinList.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, kind: p.kind, lat: p.lat!, lng: p.lng!, open: p.status === "open", n: num.get(p.id) })), [pinList, num]);
   const route: [number, number][] = useMemo(() => stops.filter((s) => s.lat != null && s.lng != null).map((s) => [s.lng!, s.lat!]), [stops]);
 
@@ -105,6 +124,30 @@ export default function Crew() {
     pins.reload(); cos.reload(); cis.reload();
   }
   const remove = (url: string) => confirm(t.confirmRemove) && call(url, "DELETE");
+  // Clear a whole stop: every check-in and pin on it, with the bags counted once (on the first item).
+  async function clearStop(cis: Checkin[], ps: Pin[], n: number) {
+    setClearing(null);
+    let left = n;
+    for (const c of cis) { await call(`/api/checkins/${c.id}`, "PATCH", { cleared: true, bags: left }); left = 0; }
+    for (const p of ps) { await call(`/api/pins/${p.id}`, "PATCH", { status: "cleared", bags: left }); left = 0; }
+  }
+  const BagForm = ({ label, onDone }: { label: string; onDone: (n: number) => void }) => (
+    <div className="ccheck" role="group" aria-label={label}>
+      <p style={{ margin: 0, fontWeight: 650 }}>{label}</p>
+      <div className="step">
+        <span>{t.bagsLabel}</span>
+        <span className="b" role="group" aria-label={t.bagsLabel}>
+          <button type="button" aria-label={t.fewerBags} disabled={bags <= 0} onClick={() => setBags((n) => Math.max(0, n - 1))}>−</button>
+          <output aria-live="polite">{fmtNum(bags, lang)}</output>
+          <button type="button" aria-label={t.moreBags} disabled={bags >= 20} onClick={() => setBags((n) => Math.min(20, n + 1))}>+</button>
+        </span>
+      </div>
+      <div className="ccheck-acts">
+        <button className="clr fill" onClick={() => onDone(bags)}>{t.markCleared}</button>
+        <button className="clr plain" onClick={() => setClearing(null)}>{t.cancel}</button>
+      </div>
+    </div>
+  );
 
   // Arrow keys move between tabs (WAI-ARIA tabs pattern); direction follows the reading direction.
   function onTabKey(e: React.KeyboardEvent) {
@@ -149,7 +192,7 @@ export default function Crew() {
       {!saved ? (
         <p className="dim">{t.crewSignInFirst}</p>
       ) : stops.length === 0 ? (
-        <p className="dim">{t.routeEmpty}</p>
+        <p className="dim">{hiddenN ? fill(t.routeHidden, { n: fmtNum(hiddenN, lang), h: fmtNum(minH, lang) }) : t.routeEmpty}</p>
       ) : (
         <ol className="stops">
           {stops.map((s, i) => (
@@ -159,19 +202,19 @@ export default function Crew() {
                 <b>{fill(t.stop, { n: fmtNum(i + 1, lang) })}{S}<span dir="ltr">{s.plot ?? (s.type === "pin" ? t.kinds[s.pin.kind] : "")}</span></b>
                 {s.type === "pin" && s.plot && <span className="meta">{t.kinds[s.pin.kind]}</span>}
                 <span className="meta">
-                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })}${S}${fmtParty(s.ci.people, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
+                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })}${S}${fmtParty(s.cis.reduce((n, c) => n + c.people, 0), lang)}${s.cis.length > 1 ? `${S}${fill(t.campsN, { n: fmtNum(s.cis.length, lang) })}` : ""}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
                   {!mark(s) && `${S}${t.noLoc}`}
                 </span>
+                {s.type === "plot" && s.pins.map((p) => <span key={p.id} className="meta"><Picto kind={p.kind} size={14} /> {t.kinds[p.kind]}{p.note && `${S}${p.note}`}</span>)}
                 {s.type === "pin" && s.pin.note && <span className="note2">{s.pin.note}</span>}
               </div>
               <div className="acts">
-                {saved && (
-                  <button className="clr" onClick={() => (s.type === "plot" ? call(`/api/checkins/${s.id}`, "PATCH", { cleared: true }) : call(`/api/pins/${s.id}`, "PATCH", { status: "cleared" }))}>
-                    {t.markCleared}
-                  </button>
-                )}
+                {saved && clearing !== s.id && <button className="clr" onClick={() => { setClearing(s.id); setBags(0); }}>{t.markCleared}</button>}
                 {mark(s) && <a className="clr plain" href={dirUrl(s.lat!, s.lng!)} target="_blank" rel="noopener">{t.directions}</a>}
               </div>
+              {saved && clearing === s.id && (
+                <BagForm label={fill(t.clearH, { plot: s.plot ?? t.kinds[s.type === "pin" ? s.pin.kind : "other"] })} onDone={(n) => (s.type === "plot" ? clearStop(s.cis, s.pins, n) : clearStop([], [s.pin], n))} />
+              )}
             </li>
           ))}
         </ol>
@@ -192,13 +235,14 @@ export default function Crew() {
       {saved && (
         <div className="acts">
           {p.status === "open" ? (
-            <button className="clr" onClick={() => call(`/api/pins/${p.id}`, "PATCH", { status: "cleared" })}>{t.markCleared}</button>
+            clearing !== p.id && <button className="clr" onClick={() => { setClearing(p.id); setBags(0); }}>{t.markCleared}</button>
           ) : (
             <button className="clr plain" onClick={() => call(`/api/pins/${p.id}`, "PATCH", { status: "open" })}>{t.reopen}</button>
           )}
-          <button className="clr danger" onClick={() => remove(`/api/pins/${p.id}`)}>{t.remove}</button>
+          {clearing !== p.id && <button className="clr danger" onClick={() => remove(`/api/pins/${p.id}`)}>{t.remove}</button>}
         </div>
       )}
+      {saved && clearing === p.id && <BagForm label={fill(t.clearH, { plot: p.plot ?? t.kinds[p.kind] })} onDone={(n) => clearStop([], [p], n)} />}
     </li>
   );
 
@@ -207,6 +251,7 @@ export default function Crew() {
       <TopBar home />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap", margin: "8px 0 16px" }}>
         <h1 className="d1" style={{ fontSize: 56, margin: 0 }}>{t.crew}</h1>
+        {saved && <span className="bagsday">{fill(t.bagsToday, { n: fmtNum(stats.data?.ledger.bagsToday ?? 0, lang) })}</span>}
         {saved && <button className="clr plain" onClick={signOut}>{t.signOut}</button>}
       </div>
       {!saved && (
@@ -250,7 +295,7 @@ export default function Crew() {
               <ul className="stops">
                 {resolved.slice(0, 80).map(({ ci, out }) => (
                   <li key={ci.id} id={`row-${ci.id}`} className={`stopr${sel === ci.id ? " sel" : ""}`}>
-                    <Marker clean={!!(out?.clean || ci.clearedAt)} />
+                    <Marker clean={!!(out && out.clean && !out.early)} />
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{ci.plot}</b>
                       <span className="meta">
@@ -259,11 +304,12 @@ export default function Crew() {
                     </div>
                     {saved && (
                       <div className="acts">
-                        {!out && !ci.clearedAt && <button className="clr" onClick={() => call(`/api/checkins/${ci.id}`, "PATCH", { cleared: true })}>{t.markCleared}</button>}
+                        {!out && !ci.clearedAt && clearing !== ci.id && <button className="clr" onClick={() => { setClearing(ci.id); setBags(0); }}>{t.markCleared}</button>}
                         {!out && ci.clearedAt && <button className="clr plain" onClick={() => call(`/api/checkins/${ci.id}`, "PATCH", { cleared: false })}>{t.reopen}</button>}
-                        <button className="clr danger" onClick={() => remove(`/api/checkins/${ci.id}`)}>{t.remove}</button>
+                        {clearing !== ci.id && <button className="clr danger" onClick={() => remove(`/api/checkins/${ci.id}`)}>{t.remove}</button>}
                       </div>
                     )}
+                    {saved && clearing === ci.id && <BagForm label={fill(t.clearH, { plot: ci.plot })} onDone={(n) => clearStop([ci], [], n)} />}
                   </li>
                 ))}
               </ul>
@@ -271,7 +317,7 @@ export default function Crew() {
               <ul className="stops">
                 {coList.slice(0, 80).map((c) => (
                   <li key={c.id} id={`row-${c.id}`} className={`stopr${sel === c.id ? " sel" : ""}`}>
-                    <Marker clean={c.check ? c.check.clean : c.clean} />
+                    <Marker clean={c.check ? c.check.clean : c.clean && !c.early} />
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{c.plot}</b>
                       <span className="meta">{fill(c.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(c.t, lang) })}{c.early && `${S}${t.stampedEarly}`}{c.lat == null && `${S}${t.noLoc}`}</span>
@@ -285,7 +331,7 @@ export default function Crew() {
                       <div className="acts">
                         {checking2 !== c.id && <button className="clr" onClick={() => { setChecking2(c.id); setBags(c.check?.bags ?? 0); }}>{t.crewCheck}</button>}
                         {c.check && checking2 !== c.id && <button className="clr plain" onClick={() => call(`/api/checks/${c.id}`, "DELETE")}>{t.clearCheck}</button>}
-                        <button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button>
+                        {checking2 !== c.id && <button className="clr danger" onClick={() => remove(`/api/checkouts/${c.id}`)}>{t.remove}</button>}
                       </div>
                     )}
                     {saved && checking2 === c.id && (

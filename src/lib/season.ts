@@ -11,6 +11,8 @@ export function seasonOf(t: number) {
 }
 
 export const HOUR = 3600 * 1000;
+// The UAE calendar day of a time, as a number (days since 1970, UTC+4).
+export const dayOf = (t: number) => Math.floor((t + 4 * HOUR) / (24 * HOUR));
 
 // A check-in is resolved when the same camp stamped it (linked by id), or when a stamp with no link came on
 // the same plot after it. A stamp with no link resolves at most ONE check-in: the latest one before it that
@@ -43,7 +45,8 @@ export type Ledger = {
   unverified: number; // clean stamps with no check-in before them: shown on their own, never in the rate
   spotChecked: number; // camper-stamped clean visits a crew went back and checked
   spotAgree: number; // of those, the crew found them clean as stamped
-  bags: number; // bags crews carried away from checked plots this season
+  bags: number; // bags crews carried away this season: checked plots, cleared plots and cleared pins
+  bagsToday: number; // the same, today (UAE time): the number a crew's manager asks for
   unstamped: number; // checked in more than ROUTE_HOURS ago, no stamp, not walked by a crew
   medianClearMin: number | null; // litter pin to "cleared" by a crew
   areas: { en: string; ar: string; visits: number; clean: number }[];
@@ -105,6 +108,10 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
     return { en: a.en, ar: a.ar, visits: rs.length, clean: rs.filter((r) => r.clean).length };
   }).filter((a) => a.visits > 0);
   const last = checkouts.filter(countsClean).sort((a, b) => b.t - a.t)[0];
+  const bagsOf = (when: (t: number) => boolean) =>
+    checks.filter((k) => when(k.t)).reduce((n, k) => n + k.bags, 0) +
+    checkins.filter((c) => c.clearedAt && when(c.clearedAt)).reduce((n, c) => n + (c.clearedBags ?? 0), 0) +
+    pins.filter((p) => p.status === "cleared" && p.clearedAt && when(p.clearedAt)).reduce((n, p) => n + (p.bags ?? 0), 0);
   const r3 = (v?: number) => (v == null ? undefined : Math.round(v * 1000) / 1000);
   return {
     visits: rows.length,
@@ -115,7 +122,8 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
     unverified: all.filter((r) => r.loose && r.stamped).length,
     spotChecked: rows.filter((r) => r.stamped && r.check).length,
     spotAgree: rows.filter((r) => r.stamped && r.check?.clean).length,
-    bags: checks.filter((k) => seasonOf(k.t) === season).reduce((n, k) => n + k.bags, 0),
+    bags: bagsOf((t) => seasonOf(t) === season),
+    bagsToday: bagsOf((t) => dayOf(t) === dayOf(now)),
     unstamped,
     medianClearMin,
     areas,

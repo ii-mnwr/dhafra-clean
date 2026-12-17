@@ -3,14 +3,15 @@ import { deleteCheckin, getCheckin, saveCheckin, UNDO_MS } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// Crew only: mark an unstamped plot as walked and clean, or reopen it.
+// Crew only: mark an unstamped plot as cleared by a crew (with the bags carried away), or reopen it.
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   if (!(await isCrew(req))) return Response.json({ error: "crew" }, { status: 401 });
   const c = await getCheckin(id);
   if (!c) return Response.json({ error: "missing" }, { status: 404 });
   const b = await req.json().catch(() => null);
-  const next = { ...c, clearedAt: b?.cleared === false ? undefined : Date.now() };
+  const open = b?.cleared === false;
+  const next = { ...c, clearedAt: open ? undefined : Date.now(), clearedBags: open ? undefined : Math.max(0, Math.min(20, Math.round(Number(b?.bags) || 0))) };
   await saveCheckin(next);
   const { token: _t, ...out } = next;
   return Response.json({ checkin: out });

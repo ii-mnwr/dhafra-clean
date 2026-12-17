@@ -19,7 +19,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const pin = await getPin(id);
   if (!pin) return Response.json({ error: "missing" }, { status: 404 });
   const status = b?.status === "open" ? "open" : "cleared";
-  const next = { ...pin, status, clearedAt: status === "cleared" ? Date.now() : undefined } as typeof pin;
+  const next = { ...pin, status, clearedAt: status === "cleared" ? Date.now() : undefined, bags: status === "cleared" ? Math.max(0, Math.min(20, Math.round(Number(b?.bags) || 0))) : undefined } as typeof pin;
   await savePin(next);
   const { token: _t, ...out } = next;
   return Response.json({ pin: out });

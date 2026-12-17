@@ -14,6 +14,7 @@ export type Pin = {
   plot?: string;
   status: "open" | "cleared";
   clearedAt?: number;
+  bags?: number; // bags the crew carried away when they cleared it
   token?: string;
 };
 export type Checkout = {
@@ -37,8 +38,9 @@ export type Checkin = {
   lat?: number;
   lng?: number;
   token?: string;
-  // Set when a crew walked the plot and found it clean although nobody stamped it.
+  // Set when a crew went to an unstamped plot and cleared it (counted as not clean), with the bags carried away.
   clearedAt?: number;
+  clearedBags?: number;
 };
 
 // A crew's own look at a plot after a camp left: clean or not, and how many bags they carried away.

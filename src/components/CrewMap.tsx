@@ -191,7 +191,7 @@ export function CrewMap({ plots, pins, route, onSelect, failText, legend }: {
   }, [plots, pins, route, ready]);
 
   if (failed)
-    return <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 24, textAlign: "center", color: "var(--sand)" }}>{failText}</div>;
+    return <div className="mapfail" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 24, textAlign: "center", color: "var(--sand)" }}>{failText}</div>;
   return (
     <>
       <div ref={box} style={{ position: "absolute", inset: 0 }} />

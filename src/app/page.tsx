@@ -41,9 +41,10 @@ function project(lat: number, lng: number, z: number, x0: number, y0: number, le
   return { x, y };
 }
 
-// The crews' preview map: imagery and real contours around Tal Moreeb (tiles z15 x21321–21324, y14232–14234),
+// The crews' preview map: imagery and real contours around Tal Moreeb (tiles z15 x21278–21281, y14233–14235; the crest
+// near (420, 203), the festival site below it),
 // the live route drawn along its stops when it scrolls into view (600 ms), each stop arriving as the line reaches it.
-const CP = { z: 15, x0: 21321, y0: 14232, left: -13, top: -4, w: 820, h: 560 };
+const CP = { z: 15, x0: 21278, y0: 14233, left: -35, top: -4, w: 820, h: 560 };
 type PreviewStop = { id: string; plot?: string; t: number; kind: Pin["kind"] | null; lat?: number; lng?: number };
 function CrewPreview({ stops, credit }: { stops: PreviewStop[]; credit: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -121,7 +122,8 @@ export default function Landing() {
     setTimeout(() => setHeroOn(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700);
   };
   const heroPos = latest?.lat != null && latest.lng != null ? project(latest.lat, latest.lng, HERO_ORIGIN.z, HERO_ORIGIN.x0, HERO_ORIGIN.y0, HERO_ORIGIN.left, HERO_ORIGIN.top) : null;
-  const pos = latest ? (heroPos && heroPos.x > 40 && heroPos.x < 870 && heroPos.y > 480 && heroPos.y < 860 ? heroPos : null) : { x: 600, y: 640 };
+  // The example plot (TM-014) is a camp on the sand just east of the festival site, so its label leaves the crest clear.
+  const pos = latest ? (heroPos && heroPos.x > 40 && heroPos.x < 870 && heroPos.y > 480 && heroPos.y < 860 ? heroPos : null) : { x: 590, y: 700 };
 
   const demoView: PassView = { plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", lang), inAt: now ? now - 40 * HOUR : undefined, outAt: demoOn ? now : undefined, clean: demoOn ? true : undefined, past: [] };
   const shareView = (l: "en" | "ar"): PassView => ({ plot: "TM-014", season: seasonOf(now), area: areaName("TM-014", l), outAt: now || undefined, clean: true, past: [] });

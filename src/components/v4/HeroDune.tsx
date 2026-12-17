@@ -3,7 +3,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { follow, reduced } from "@/lib/motion";
 
 const ESRI = (z: number, y: number, x: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
-export const HERO_ORIGIN = { z: 14, x0: 10658, y0: 7114, left: -80, top: -130 };
+// z14 tiles x10638-10641 y7114-7117: Tal Moreeb's crest sits at about (444, 679) in the hero, the festival site below it
+export const HERO_ORIGIN = { z: 14, x0: 10638, y0: 7114, left: -40, top: -64 };
 
 // The hero dune in layers: imagery at the back, then the real contour lines split by height (low, middle, high),
 // then the plot. Nearer layers move more, so the dune has depth. Pointer on desktop; scroll on phones.

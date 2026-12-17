@@ -105,5 +105,5 @@ No motion loops. Nothing over about 600 ms except the stamp sequence: the strike
 ## The Done screen ground
 
 The success stamp never sits on imagery. It sits on a drawn dune: real contour lines (Terrarium/SRTM, 5 m
-interval, heavier every 25 m) on `--sand` by day (ghaf ink 7.3:1) or `--sky` by night (ghaf-moon 10.5:1).
+interval, heavier every 25 m; the hill-climb face of Tal Moreeb from its crest down to the grandstands) on `--sand` by day (ghaf ink 7.3:1) or `--sky` by night (ghaf-moon 10.5:1).
 Contour strokes are ink at 12% (index 22%), so the stamp stays the strongest mark on the screen.

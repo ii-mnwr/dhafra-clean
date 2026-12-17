@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 // The footprints, the tyre marks and the covered fire pit are drawn, not data: nothing on them is labelled.
 const Z = 16;
 const ESRI = (z: number, y: number, x: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
-const CONTOUR_BOX = { w: 54.18, e: 54.28, s: 22.95, n: 23.045 }; // extent of /terrain/moreeb-contours.json
+const CONTOUR_BOX = { w: 53.7452, e: 53.822, s: 22.9483, n: 23.019 }; // extent of /terrain/moreeb-contours.json (z15 x21276-21282 y14230-14236)
 
 function tile(lat: number, lng: number) {
   const n = 2 ** Z;

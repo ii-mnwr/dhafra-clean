@@ -8,8 +8,8 @@ import { Picto } from "@/components/v4/Picto";
 import { reduced } from "@/lib/motion";
 import type { PinKind } from "@/lib/store";
 
-// Tal Moreeb dune, Liwa
-const MOREEB: [number, number] = [54.258, 22.987];
+// Tal Moreeb, Liwa: between the dune's crest (22.9806 N, 53.7866 E) and the festival grandstands at its foot
+const MOREEB: [number, number] = [53.7855, 22.9785];
 
 export type MapPlot = { id: string; plot: string; lat: number; lng: number; clean: boolean; n?: number };
 export type MapPin = { id: string; kind: PinKind; lat: number; lng: number; open: boolean; n?: number };

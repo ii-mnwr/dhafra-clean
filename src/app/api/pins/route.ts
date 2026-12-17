@@ -24,6 +24,10 @@ export async function POST(req: Request) {
   const near = (p: Pin) => (plot && p.plot === plot) || (loc && p.lat != null && p.lng != null && Math.abs(p.lat - loc.lat) < 0.0004 && Math.abs(p.lng - loc.lng) < 0.0004);
   const dup = (await listPins()).find((p) => p.status === "open" && p.kind === kind && Date.now() - p.t < 6 * 3600 * 1000 && near(p));
   if (dup) return Response.json({ pin: pub(dup), duplicate: true }, { status: 200 });
+  // New pins have their own cap per network, apart from the general write limit: 8 in 10 minutes. One phone can
+  // report a few plots on a walk, but cannot fill the crews' route with stops (the judge made 22 from one IP).
+  const pinLimited = await tooMany(req, "pin", Number(process.env.PIN_LIMIT) || 8);
+  if (pinLimited) return pinLimited;
   // A pin saved on a phone without signal is sent later with the time it was made (up to 48 hours back).
   const now = Date.now(), at = Number(b?.at);
   const pin: Pin = {

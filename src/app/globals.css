@@ -305,6 +305,8 @@ textarea.in { resize: vertical; }
 .dune .dl { stroke-opacity: 0.12; stroke-width: 1; }
 .dune .di { stroke-opacity: 0.22; stroke-width: 1.5; }
 .done .dplot { position: absolute; width: 16px; height: 16px; background: var(--stamp-ink); outline: 2px solid var(--dune-ground); left: calc(50% - 8px); top: 78%; }
+/* a stamp that does not count: the plot stays an empty square, no green */
+.done .dplot.hold { background: transparent; box-shadow: inset 0 0 0 2px var(--sand); }
 .done .dstamp { position: absolute; left: 50%; top: 44%; color: var(--stamp-ink); transform: translate(-50%, -50%) rotate(-8deg); perspective: 700px; }
 .done .ground.pressing { animation: dip 250ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
 .done .low { background: var(--ground); padding: 32px 24px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); }
@@ -591,6 +593,7 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 .lm-key { display: flex; gap: 8px 20px; flex-wrap: wrap; margin-top: 16px; font: 400 12px/1.4 var(--m); color: var(--goat-dim); }
 .lm-key span { display: inline-flex; align-items: center; gap: 8px; }
 .lm-key i { width: 12px; }
+.lm-key i.me { border: 3px solid var(--goat); background: transparent; }
 .lm[lang="ar"] .lm-key { font: 400 16px/1.5 var(--a); }
 .lm-count { margin: 12px 0 0; font: 600 13px/1.5 var(--m); }
 .lm[lang="ar"] .lm-count { font: 600 16px/1.7 var(--a); }
@@ -614,6 +617,7 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 .lm-entry button:not(:disabled):active, .lm-doors button:active { transform: scale(0.97); transition: transform 150ms ease-out; }
 .lm-found { margin: 12px 0 0; min-height: 20px; font: 400 13px/1.5 var(--m); }
 .lm-found b { font-weight: 600; }
+.lm-found .miss { color: var(--sig-litter-l); font-weight: 600; }
 .lm[lang="ar"] .lm-found { font: 400 16px/1.6 var(--a); min-height: 26px; }
 .lm-note { margin: 4px 0 0; font-size: 14px; color: var(--goat-dim); }
 .lm[lang="ar"] .lm-note { font-size: 16px; line-height: 1.7; }

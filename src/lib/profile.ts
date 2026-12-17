@@ -1,7 +1,7 @@
 // A north-south section through the crest of Tal Moreeb (22.9806 N, 53.7866 E), one sample every 6 m from 900 m
 // north to 900 m south: [metres from the crest (north negative), elevation in metres above sea level]. Sampled
 // 17 Dec 2026 from SRTM elevation (Terrarium tiles, 30 m cells), the same data as public/terrain/tanaka.svg.
-// Crest 224 m; the south face falls 137 m in about 880 m, steepest about 50 degrees on the slip face.
+// Crest 224 m; the south face falls 137 m in about 880 m, steepest about 42 degrees in these 30 m cells, which smooth the slip face (the face itself is steeper).
 export const PROFILE_NS: readonly (readonly [number, number])[] = [
   [-900,96.9],[-894,97.5],[-888,98.1],[-882,98.7],[-876,99.8],[-870,100.4],[-864,101],[-858,101.6],[-852,102.9],
   [-846,103.6],[-840,104.2],[-834,105.6],[-828,106.3],[-822,107],[-816,107.6],[-810,108.9],[-804,109.5],[-798,110.1],

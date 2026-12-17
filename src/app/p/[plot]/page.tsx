@@ -23,6 +23,8 @@ import { safePlot } from "@/lib/time";
 
 type Mode = "loading" | "arrive" | "arrived" | "leave" | "stamped" | "done";
 
+// Sentence case for a short label reused as a line ("stamped too soon" -> "Stamped too soon"); Arabic is unchanged.
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const Tick = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>
 );
@@ -73,6 +75,8 @@ export default function PlotPage() {
   const [nudge, setNudge] = useState(false);
   const [prevStamp, setPrevStamp] = useState<Checkout | null>(null);
   const [early, setEarly] = useState(false);
+  // The server already held a stamp for this check-in: it sent that first stamp back, and that is the one that counts.
+  const [repeatAt, setRepeatAt] = useState(0);
   // The local norm on the Done screen: said in words, only when the area's week was mostly clean.
   const [norm, setNorm] = useState(false);
   useEffect(() => {
@@ -172,16 +176,19 @@ export default function PlotPage() {
     setErr("");
     const l = await Promise.race([loc.current ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
     const body = { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) };
-    const r = await send<{ checkout: Checkout; token: string }>("/api/checkouts", body);
+    const r = await send<{ checkout: Checkout; token: string; repeat?: boolean }>("/api/checkouts", body);
     setBusy(false);
     // Where the plot is, for the Done screen's map: the stamp's own location, else the one from check-in.
     const at = l ?? pass?.at;
     let p: PassRec;
     if (r.ok) {
       const d = r.data;
-      // An early stamp is kept but not clean: no stamp, no sadu row and no share card on the pass.
-      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: !d.checkout.early, early: !!d.checkout.early || undefined, checkoutId: d.checkout.id, checkoutToken: d.token, ...(at ? { at } : {}) };
-      setEarly(!!d.checkout.early);
+      // An early stamp is kept but not clean: no stamp, no sadu row and no share card on the pass. The pass shows
+      // what the server holds (for a repeat, the first stamp), so it says what the ledger counts.
+      const soon = !!(d.checkout.clean && d.checkout.early);
+      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: d.checkout.clean && !d.checkout.early, early: soon || undefined, checkoutId: d.checkout.id, checkoutToken: d.token, ...(at ? { at } : {}) };
+      setEarly(soon);
+      setRepeatAt(d.repeat ? d.checkout.t : 0);
     } else if (r.why === "offline") {
       // No signal: the stamp is kept on this phone and sent when the signal is back, with this time.
       const now = Date.now();
@@ -206,6 +213,7 @@ export default function PlotPage() {
     setChecks([false, false, false]);
     setPrevStamp(null);
     setEarly(false);
+    setRepeatAt(0);
     setNote(t.undone);
     setMode("leave");
   }
@@ -213,7 +221,9 @@ export default function PlotPage() {
   // ---------- success with a location: the dune clears and the plot turns green on the crews' map ----------
   // Only for a clean stamp the server has: an early stamp, a stamp still waiting for signal, or a phone that
   // gave no location keeps the stamp screen below (the crews' map would not show the plot green yet).
-  if (mode === "done" && pass?.outAt && pass.clean && !pass.pending && !early && pass.at) {
+  // A stamp within MIN_STAY of check-in (now, or read back from this phone's pass): kept, not counted, said plainly.
+  const tooSoon = early || !!pass?.early;
+  if (mode === "done" && pass?.outAt && pass.clean && !pass.pending && !tooSoon && pass.at) {
     const undo = !!pass.checkoutToken && now - pass.outAt < UNDO_MS;
     return (
       <main className="dd">
@@ -229,6 +239,7 @@ export default function PlotPage() {
           labelIn={t.mapIn} labelOut={t.mapOut} label={fill(t.mapAria, { plot })} credit={t.mapCredit} />
         {norm && <p className="norm">{fill(t.normLine, { area })}</p>}
         {sentNow && <p className="note" role="status">{t.sentNow}</p>}
+        {repeatAt > 0 && <p className="note" role="status">{fill(t.repeatStamp, { time: fmtTime(repeatAt, lang) })}</p>}
         <div className="dd-acts">
           <Link className="btn" href={`/pass/share?id=${pass.id}`}>{t.shareCard}</Link>
           <Link className="btn quiet" href="/pass">{t.myPasses}</Link>
@@ -244,12 +255,15 @@ export default function PlotPage() {
       <main className="done">
         <div className="ground pressing">
           <Dune />
-          <i className="dplot" aria-hidden="true" />
-          <div className="dstamp">
-            <div className="press land">
-              <div className="ink"><Stamp lang={lang} plot={plot} season={pass.season} size={232} /></div>
+          {/* Only a stamp that counts lands and turns the plot green. A stamp offline lands too: it counts once sent. */}
+          <i className={`dplot${pass.clean || pass.pending ? "" : " hold"}`} aria-hidden="true" />
+          {(pass.clean || pass.pending) && (
+            <div className="dstamp">
+              <div className="press land">
+                <div className="ink"><Stamp lang={lang} plot={plot} season={pass.season} size={232} /></div>
+              </div>
             </div>
-          </div>
+          )}
           <div style={{ position: "absolute", top: 0, insetInline: 0, padding: "0 24px" }}>
             <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass.outAt, lang)}</span>} />
           </div>
@@ -257,16 +271,17 @@ export default function PlotPage() {
         <div className="low">
           <div className="setline" style={{ justifyContent: "space-between" }}>
             <h1 className="d1 code-l" dir="ltr" style={{ margin: 0, textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
-            {pass.clean && !early && <SetMark width={64} label={fill(t.setAria, { plot })} />}
+            {pass.clean && !tooSoon && <SetMark width={64} label={fill(t.setAria, { plot })} />}
           </div>
-          {pass.clean && !early && <p className="set-k" style={{ marginTop: 4 }}>{t.set}</p>}
+          {pass.clean && !tooSoon && <p className="set-k" style={{ marginTop: 4 }}>{t.set}</p>}
           <p className="when" style={{ margin: 0 }}>
-            {pass.inAt ? t.leftAsFound : t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
+            {tooSoon ? `${cap(t.stampedEarly)}.` : pass.clean || pass.pending ? (pass.inAt ? t.leftAsFound : t.leftClean) : `${cap(t.leftForCrew)}.`} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
           </p>
           {norm && <p className="norm" style={{ margin: "4px 0 0" }}>{fill(t.normLine, { area })}</p>}
           {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.savedOffline}</p>}
           {sentNow && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.sentNow}</p>}
-          {early && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.tooSoon}</p>}
+          {tooSoon && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.tooSoon}</p>}
+          {repeatAt > 0 && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{fill(t.repeatStamp, { time: fmtTime(repeatAt, lang) })}</p>}
           <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
           {(pass.checkoutToken || pass.pending) && now - pass.outAt < UNDO_MS && (
             <button className="lnk dim" style={{ marginTop: 0 }} onClick={undoDone}>{fill(t.undoUntil, { time: fmtTime(pass.outAt + UNDO_MS, lang) })}</button>

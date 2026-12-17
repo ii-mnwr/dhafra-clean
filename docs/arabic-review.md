@@ -281,16 +281,16 @@ The old landing strings above (`problem`, `heroReal`, `rateP`, the ledger split 
 - [ ] `crest` القمة، {m} م · `crestSub` فوق سطح البحر
 - [ ] `caption`: تل مرعب مرسوماً من بيانات الارتفاع SRTM (بلاطات Terrarium): خط كل ٥ أمتار، يغمق حيث يدير المنحدر ظهره لضوء قادم من الشمال الغربي.
 - [ ] Section: `tickN` {d} م شمالاً · `tickS` {d} م جنوباً · `tickCrest` القمة · `slipFace` وجه الانزلاق
-- [ ] Section facts: المقطع / من الشمال إلى الجنوب عبر القمة · الانحدار / ١٣٧ م في ٨٨٠ م، الوجه الجنوبي · أشد ميل / نحو ٥٠°، وجه الانزلاق · المصدر / SRTM عبر Terrarium، خلايا ٣٠ م
+- [ ] Section facts: المقطع / من الشمال إلى الجنوب عبر القمة · الانحدار / ١٣٧ م في ٨٨٠ م، الوجه الجنوبي · أشد ميل / (now: see Round 5 fixes) · المصدر / SRTM عبر Terrarium، خلايا ٣٠ م
 - [ ] `sectionAria`: مقطع في تل مرعب من الشمال إلى الجنوب عبر القمة: القمة على ارتفاع ٢٢٤ م، والوجه الجنوبي ينحدر حتى ٨٧ م.
 - [ ] Heading (Kufam): المسح
 - [ ] `sweepLede`: لكل موقع تخييم في تل مرعب لوحة صفراء مرقّمة. حين يترك المخيّم موقعه كما وجده، يخضرّ مربعه هنا. وحين لا يفعل، تبدأ جولة الفرق الصباحية من عنده.
-- [ ] Legend: لم يُستخدم بعد · سُجّل الوصول، ولم يُترك كما وُجد بعد · تُرك كما وُجد
+- [ ] Legend (superseded 17 Dec, see below): لم يُستخدم بعد · سُجّل الوصول، ولم يُترك كما وُجد بعد · تُرك كما وُجد
 - [ ] `count`: {n} من {total} موقع تُركت كما وُجدت هذا الموسم. تمتلئ المربعات مع كل ختم، ولا شيء هنا مختلَق.
 - [ ] `countNone` (zero said in words): لم يُترك بعدُ أي موقع من {total} كما وُجد هذا الموسم. تمتلئ المربعات مع كل ختم، ولا شيء هنا مختلَق.
 - [ ] `registerAria`: سجل المواقع: {total} موقع في {areas} مناطق
 - [ ] Entry: رمز الموقع · `open` افتح · doors وصلت / مغادر
-- [ ] `found` (under the box when a code is typed): لم يُستخدم بعد هذا الموسم · سُجّل الوصول، ولم يُترك كما وُجد بعد · تُرك كما وُجد هذا الموسم
+- [ ] `found` (superseded 17 Dec, see below): لم يُستخدم بعد هذا الموسم · سُجّل الوصول، ولم يُترك كما وُجد بعد · تُرك كما وُجد هذا الموسم
 - [ ] `notPrinted`: ليس رمز موقع مطبوعاً. الرموز من {ranges}.
 - [ ] `note`: دون تسجيل. تبقى البطاقة في هاتفك، وإن غابت الشبكة ينتظر الختم ويُرسَل لاحقاً.
 - [ ] Rules: أطفئ النار وغطِّ الرماد بالرمل. · خذ كل كيس إلى الحاوية أو معك. · لا تدفن شيئاً، فإبل الظفرة ترعى هنا بعد المهرجان.
@@ -312,3 +312,15 @@ Copy from `docs/ideas.md` (surveyor's voice). Have the same reviewer check these
 - [ ] Plot sign back: `signKey` مفتاح الخريطة · `signDrawn` مرسومة من قياسات تل مرعب: ارتفاعات SRTM، خلايا ٣٠ م.
 - [ ] Map key labels: القمة · موقع · تُرك كما وُجد · مخيّم الآن · مخلفات للفريق · جولة الفريق · منسوب
 - [ ] Print page: `printBack` اطبع مفتاح الخريطة على الظهر · `backTitle` ظهر كل لوحة · `backHint` يُطبع بعد كل لوحة، فتضعه الطباعة على الوجهين في ظهرها.
+
+## Round 5 fixes (17 Dec 2026)
+
+The front page no longer shows which plots are occupied (privacy): the register has two states plus the typed plot.
+
+- [ ] Legend (src/lib/landing.ts): `keyNone` لم يُترك كما وُجد بعد · `keyOk` تُرك كما وُجد · `keyMe` الموقع الذي كتبته
+- [ ] `found` (under the box when a code is typed): لم يُترك كما وُجد بعد هذا الموسم · تُرك كما وُجد هذا الموسم
+- [ ] `count` / `countNone` second sentence: لا يخضرّ المربع إلا حين يترك المخيّم موقعه كما وجده، ولا شيء هنا مختلَق.
+- [ ] `noPlot` (after Open on a code that is not on the register): لا يوجد موقع {code} في السجل. تحقّق من الرمز على لوحتك.
+- [ ] Section fact `أشد ميل`: نحو ٤٢° في بياناتنا بخلايا ٣٠ م، ووجه الانزلاق نفسه أشد
+- [ ] `repeatStamp` (src/lib/i18n.tsx, Done screen when the visit was already stamped): خُتمت هذه الزيارة من قبل الساعة {time}. الختم الأول هو الذي يُحتسب.
+- [ ] Done screen after an early stamp now leads with `stampedEarly` (خُتم مبكراً جداً.) then the day and time, above `tooSoon`; confirm the line reads well as a sentence.

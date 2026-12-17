@@ -12,7 +12,7 @@ export type Stats = {
   pinsCleared: number;
   ledger: Ledger;
   route: { plot: string; t: number }[]; // the morning route as plot codes only (public)
-  marks: Record<string, PlotMark>; // this season's sweep: each used plot, "open" or "ok" (public)
+  marks: Record<string, PlotMark>; // this season's sweep: only plots left as found ("ok"); occupied plots are not public
   store: string;
 };
 

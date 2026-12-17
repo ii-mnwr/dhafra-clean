@@ -4,7 +4,7 @@ Moreeb Clean is drawn the way a surveyor draws a place: from measurements, in on
 
 ## The mark: the Moreeb trig
 - **What it is:** the survey symbol for a fixed, measured point (a triangle and a dot, as on Ordnance Survey and Japan GSI maps), drawn with Tal Moreeb's own section.
-- **Construction:** d = dot width. Base 9d. Left (windward) flank 36°, right (slip) face 61°: the 20° and 42° measured on our north–south profile, heights doubled as sections are drawn. Dot centred on the triangle's incentre; it stands for the crest, 224 m above sea level.
+- **Construction:** d = dot width. Base 9d. Left (windward) flank 36°, right (slip) face 61°: the 20° and 42° measured on our north–south profile (30 m elevation cells smooth the slip face; the face itself is steeper), heights doubled as sections are drawn. The front page says the same: steepest about 42° in our data. Dot centred on the triangle's incentre; it stands for the crest, 224 m above sea level.
 - **Versions:** solid (goat triangle, sabkha dot), reversed (sabkha triangle, goat dot) for the collar, large with contour cuts at 120, 160 and 200 m (180 px / 25 mm and up only), favicon drawn separately on a 32 px grid, app icon on crest stock.
 - **Clear space** 2d. **Minimum** 12 px / 4 mm (solid). Never symmetric, rounded, shaded, outlined or tinted.
 

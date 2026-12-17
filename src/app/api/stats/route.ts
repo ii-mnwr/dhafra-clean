@@ -1,8 +1,9 @@
 import { listCheckins, listCheckouts, listChecks, listPins, storeKind } from "@/lib/store";
 import { ledger, plotMarks, publicRoute } from "@/lib/season";
 
-// Public: counts only, the plot codes on the morning route, and each used plot's mark for the sweep on the front
-// page ("open" or "ok"). No places of people, no head counts, no times.
+// Public: counts only, the plot codes on the morning route, and the plots left as found this season for the sweep
+// on the front page ("ok" only). Which plots are occupied right now is never published: that would tell a stranger
+// which camp is still out or has just left. No places of people, no head counts, no times.
 export async function GET() {
   const [pins, cos, ins, checks] = await Promise.all([listPins(), listCheckouts(), listCheckins(), listChecks()]);
   const latest = new Map<string, boolean>();
@@ -17,7 +18,7 @@ export async function GET() {
       pinsCleared: pins.filter((p) => p.status === "cleared").length,
       ledger: ledger(ins, cos, pins, checks),
       route: publicRoute(ins, cos),
-      marks: plotMarks(ins, cos, checks),
+      marks: Object.fromEntries(Object.entries(plotMarks(ins, cos, checks)).filter(([, m]) => m === "ok")),
       store: storeKind,
     },
     { headers: { "cache-control": "no-store" } },

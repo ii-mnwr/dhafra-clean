@@ -56,7 +56,10 @@ export async function flush() {
       const p = item.passId ? getPass(item.passId) : null;
       // A pin sent late is remembered like any other, so its status comes back to this phone.
       if (r.ok && r.data.pin) addMyPin({ id: r.data.pin.id, t: r.data.pin.t, kind: r.data.pin.kind as PinKind, plot: r.data.pin.plot });
-      if (p) savePass(r.ok && r.data.checkout ? { ...p, pending: undefined, checkoutId: r.data.checkout.id, checkoutToken: r.data.token } : { ...p, pending: undefined });
+      // The pass takes what the server holds: a stamp sent late can still be early (kept, not counted), and a
+      // retry of a stamp that already arrived comes back as that first stamp.
+      const co = r.ok ? r.data.checkout : undefined;
+      if (p) savePass(co ? { ...p, pending: undefined, outAt: co.t, clean: co.clean && !co.early, early: (co.clean && co.early) || undefined, checkoutId: co.id, checkoutToken: r.ok ? r.data.token : undefined } : { ...p, pending: undefined });
       write(read().filter((i) => i.id !== item.id));
     }
   } finally {

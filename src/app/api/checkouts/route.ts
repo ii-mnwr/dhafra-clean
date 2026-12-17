@@ -43,6 +43,13 @@ export async function POST(req: Request) {
   const found = checkinId ? await getCheckin(checkinId) : null;
   const ci = found && found.plot === plot ? found : null;
   const linkId = ci ? checkinId : undefined;
+  // A visit has one stamp: the first one linked to its check-in is the one the ledger reads. A second stamp for the
+  // same check-in (a retry from the outbox, or a second tap) is not saved; the first stamp comes back with
+  // repeat: true, so the phone shows what actually counts (clean, or early and not counted).
+  if (linkId) {
+    const first = (await listCheckouts()).filter((x) => x.checkinId === linkId).sort((x, y) => x.t - y.t)[0];
+    if (first) return Response.json({ checkout: pub(first), token: first.token, repeat: true }, { status: 200 });
+  }
   const recent = !ci && clean && (await listCheckins()).some((x) => x.plot === plot && x.t <= t && t - x.t < MIN_STAY_MS);
   const early = clean && ((!!ci && t - ci.t < MIN_STAY_MS) || recent);
   const c: Checkout = {

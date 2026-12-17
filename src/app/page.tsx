@@ -35,9 +35,18 @@ function festivalNight(now: number) {
 // A typed code: as on the sign ("TM-044", "tm44"), or just the number when the register has one prefix.
 const PREFIXES = [...new Set(AREAS.map((a) => a.prefix))];
 function readCode(v: string) {
-  const s = v.trim();
+  const s = v.replace(/\s+/g, "");
   if (!s) return null;
   return canonPlot(s) ?? (/^\d{1,3}$/.test(s) && PREFIXES.length === 1 ? canonPlot(`${PREFIXES[0]}-${s}`) : null);
+}
+
+// A code that is not on the register, written the way a sign would write it ("tm 999" is TM-999).
+function shownCode(v: string) {
+  const s = v.replace(/\s+/g, "").toUpperCase().slice(0, 16);
+  const m = /^([A-Z]{1,6})-?(\d{1,5})$/.exec(s);
+  if (m) return `${m[1]}-${m[2].padStart(3, "0")}`;
+  if (/^\d{1,5}$/.test(s) && PREFIXES.length === 1) return `${PREFIXES[0]}-${s.padStart(3, "0")}`;
+  return s || "—";
 }
 
 // The section through the crest: drawn in a 900 x 150 box stretched to the column; labels are HTML so they
@@ -95,6 +104,8 @@ export default function Landing() {
   const stats = usePoll<Stats>("/api/stats", 20000);
   const now = useNow();
   const [code, setCode] = useState("");
+  // The code as typed, after Open was pressed on a code that is not on the register.
+  const [missed, setMissed] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
   const night = now ? festivalNight(now) : null;
@@ -106,7 +117,10 @@ export default function Landing() {
   const n = (v: number) => fmtNum(v, lang);
 
   const go = (leave: boolean) => {
-    if (!plot) return input.current?.focus();
+    if (!plot) {
+      setMissed(shownCode(code));
+      return input.current?.focus();
+    }
     router.push(`/p/${plot}${leave ? "?leave=1" : ""}`);
   };
 
@@ -185,8 +199,8 @@ export default function Landing() {
           </div>
           <div className="lm-key">
             <span><i />{L.keyNone}</span>
-            <span><i className="open" />{L.keyOpen}</span>
             <span><i className="ok" />{L.keyOk}</span>
+            <span><i className="me" />{L.keyMe}</span>
           </div>
           <p className="lm-count">{stats.data ? fill(okCount ? L.count : L.countNone, { n: n(okCount), total: n(TOTAL) }) : " "}</p>
         </div>
@@ -195,7 +209,7 @@ export default function Landing() {
           <form className="lm-entry" onSubmit={(e) => { e.preventDefault(); go(false); }}>
             <label htmlFor="lm-code"><span lang="en">{BOTH.codeLabel.en}</span><span lang="ar">{BOTH.codeLabel.ar}</span></label>
             <div className="row">
-              <input id="lm-code" ref={input} value={code} onChange={(e) => setCode(e.target.value)} placeholder="TM-___" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-describedby="lm-found" />
+              <input id="lm-code" ref={input} value={code} onChange={(e) => { setCode(e.target.value); setMissed(""); }} aria-invalid={!!missed || undefined} placeholder="TM-___" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-describedby="lm-found" />
               <button type="submit">{L.open}</button>
             </div>
           </form>
@@ -205,7 +219,9 @@ export default function Landing() {
           </div>
           <p className="lm-found" id="lm-found" aria-live="polite">
             {plot ? (
-              <><b dir="ltr">{plot}</b>{sep(lang)}{areaOf(plot)?.[lang]}{sep(lang)}{L.found[marks[plot] ?? "none"]}</>
+              <><b dir="ltr">{plot}</b>{sep(lang)}{areaOf(plot)?.[lang]}{sep(lang)}{L.found[marks[plot] === "ok" ? "ok" : "none"]}</>
+            ) : missed ? (
+              <span className="miss" role="alert">{fill(L.noPlot, { code: missed })}</span>
             ) : code.trim().length >= 2 ? (
               fill(L.notPrinted, { ranges: registerRanges() })
             ) : null}

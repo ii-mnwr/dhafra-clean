@@ -13,6 +13,7 @@ export type Pass = {
   checkinToken?: string;
   outAt?: number;
   clean?: boolean; // true: stamped clean. false: checked out with something left for the crew.
+  early?: boolean; // stamped within minutes of arriving: kept, not counted as clean
   checkoutId?: string;
   checkoutToken?: string;
   // Stamped with no signal: saved on this phone, waiting in the outbox to be sent.

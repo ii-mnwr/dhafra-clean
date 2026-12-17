@@ -15,6 +15,7 @@ export type PassView = {
   clean?: boolean;
   past: number[]; // earlier seasons this phone stamped this plot clean
   crewChecked?: boolean; // a crew went back after this camp left and found the plot clean
+  early?: boolean; // stamped too soon after arriving: not counted
   crewNot?: boolean; // a crew went back and found litter: the camper is told, plainly, once
 };
 
@@ -57,7 +58,7 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
   const t = DICTS[lang];
   const ar = lang === "ar";
   const stamped = !!v.outAt && v.clean === true;
-  const leftSome = !!v.outAt && v.clean === false;
+  const leftSome = !!v.outAt && v.clean === false && !v.early;
   const yr = (y: number) => (ar ? fmtNum(y, "ar").replace(/٬/g, "") : String(y));
   // Pledge at the gate, stamp at the exit. A checked-in pass has its own pledge row: the promise in words, and
   // an empty dashed outline where the stamp will land. At check-out the stamp lands exactly in that outline,
@@ -127,7 +128,7 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
             <span>{fill(t.liwa, { y: yr(v.season) })}</span>
             <div className={`slot${stamped ? " filled" : ""}${animate ? " anim" : ""}`} data-slot>
               <div className="wrow"><WeaveRow w={232} seed={v.past.length * 3} weave={animate && stamped} rtl={ar} /></div>
-              {!stamped && <span className="wait">{leftSome ? t.leftForCrew : t.wovenWhen}</span>}
+              {!stamped && <span className="wait">{v.early ? t.earlyPass : leftSome ? t.leftForCrew : t.wovenWhen}</span>}
             </div>
           </div>
         </div>

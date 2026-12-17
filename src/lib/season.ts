@@ -14,25 +14,20 @@ export const HOUR = 3600 * 1000;
 // The UAE calendar day of a time, as a number (days since 1970, UTC+4).
 export const dayOf = (t: number) => Math.floor((t + 4 * HOUR) / (24 * HOUR));
 
-// A check-in is resolved when the same camp stamped it (linked by id), or when a stamp with no link came on
-// the same plot after it. A stamp with no link resolves at most ONE check-in: the latest one before it that
-// is still open. So one stamp can never close three camps' visits. Or a crew walked it and marked it cleared.
+// A check-in is resolved only by the same camp's own stamp (linked by its check-in id, held on that phone), or by
+// a crew clearing it. A stamp with no link never closes anybody's visit: it is listed apart as unverified, so a
+// stranger's stamp can neither raise the rate nor take a plot off the crews' route.
 export function resolveCheckins(checkins: Checkin[], checkouts: Checkout[]) {
   const byId = new Map(checkouts.filter((c) => c.checkinId).map((c) => [c.checkinId!, c]));
-  const out = new Map<string, Checkout>();
-  for (const ci of checkins) { const o = byId.get(ci.id); if (o) out.set(ci.id, o); }
-  const loose = checkouts.filter((c) => !c.checkinId).sort((a, b) => a.t - b.t);
-  for (const c of loose) {
-    const open = checkins
-      .filter((ci) => ci.plot === c.plot && ci.t <= c.t && !out.has(ci.id) && !ci.clearedAt)
-      .sort((a, b) => b.t - a.t)[0];
-    if (open) out.set(open.id, c);
-  }
-  return checkins.map((ci) => ({ ci, out: out.get(ci.id) ?? null }));
+  return checkins.map((ci) => ({ ci, out: byId.get(ci.id) ?? null }));
 }
 
+// Still on the crews' route: no stamp of its own, or a stamp that does not count as clean (early, or "left
+// something"), and not cleared by a crew.
+export const needsCrew = (r: { ci: Checkin; out: Checkout | null }) => !r.ci.clearedAt && (!r.out || !countsClean(r.out));
+
 // A stamp counts as clean unless it came within MIN_STAY of the same phone's check-in (flagged "early").
-export const countsClean = (c: Checkout) => c.clean && !c.early;
+export function countsClean(c: Checkout) { return c.clean && !c.early; }
 
 export type Ledger = {
   visits: number; // camps that checked in on a plot this season: the rate's base. Stamps with no check-in are not visits.
@@ -94,7 +89,7 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
   const res = resolveCheckins(ins, outs);
   const all = visitRows(ins, outs, checks);
   const rows = all.filter((r) => !r.loose);
-  const unstamped = res.filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t > ROUTE_HOURS * HOUR).length;
+  const unstamped = res.filter((r) => needsCrew(r) && now - r.ci.t > ROUTE_HOURS * HOUR).length;
   const mins = pins
     .filter((p) => p.status === "cleared" && p.clearedAt)
     .map((p) => (p.clearedAt! - p.t) / 60000)
@@ -107,7 +102,8 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
     });
     return { en: a.en, ar: a.ar, visits: rs.length, clean: rs.filter((r) => r.clean).length };
   }).filter((a) => a.visits > 0);
-  const last = checkouts.filter(countsClean).sort((a, b) => b.t - a.t)[0];
+  // The hero shows only a camp's own counted stamp (linked to its check-in), never an unverified one.
+  const last = checkouts.filter((c) => c.checkinId && countsClean(c) && checkins.some((ci) => ci.id === c.checkinId)).sort((a, b) => b.t - a.t)[0];
   const bagsOf = (when: (t: number) => boolean) =>
     checks.filter((k) => when(k.t)).reduce((n, k) => n + k.bags, 0) +
     checkins.filter((c) => c.clearedAt && when(c.clearedAt)).reduce((n, c) => n + (c.clearedBags ?? 0), 0) +
@@ -135,7 +131,7 @@ export function ledger(checkins: Checkin[], checkouts: Checkout[], pins: Pin[], 
 // (no places, no head counts, no litter pins). The crew page has the full route.
 export function publicRoute(checkins: Checkin[], checkouts: Checkout[], now = Date.now()) {
   return resolveCheckins(checkins, checkouts)
-    .filter((r) => !r.out && !r.ci.clearedAt && now - r.ci.t >= ROUTE_HOURS * HOUR)
+    .filter((r) => needsCrew(r) && now - r.ci.t >= ROUTE_HOURS * HOUR)
     .map((r) => ({ plot: r.ci.plot, t: r.ci.t }))
     .sort((a, b) => a.t - b.t)
     .slice(0, 4);

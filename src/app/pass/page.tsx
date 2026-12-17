@@ -129,7 +129,7 @@ export default function Wallet() {
           const canUndoIn = open && !!p.checkinToken && now - (p.inAt ?? 0) < UNDO_MS;
           return (
             <section key={p.id} aria-label={p.plot}>
-              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), crewNot: !!p.checkoutId && checked[p.checkoutId] === false, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
+              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, early: p.early, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), crewNot: !!p.checkoutId && checked[p.checkoutId] === false, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
               <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
                 {open && (
                   <p style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>

@@ -123,6 +123,7 @@ export default function PlotPage() {
     inAt: pass?.inAt,
     outAt: pass?.outAt,
     clean: pass?.clean,
+    early: pass?.early,
     past: past.filter((y) => y !== season),
   };
 
@@ -173,7 +174,7 @@ export default function PlotPage() {
     if (r.ok) {
       const d = r.data;
       // An early stamp is kept but not clean: no stamp, no sadu row and no share card on the pass.
-      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: !d.checkout.early, checkoutId: d.checkout.id, checkoutToken: d.token };
+      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: !d.checkout.early, early: !!d.checkout.early || undefined, checkoutId: d.checkout.id, checkoutToken: d.token };
       setEarly(!!d.checkout.early);
     } else if (r.why === "offline") {
       // No signal: the stamp is kept on this phone and sent when the signal is back, with this time.

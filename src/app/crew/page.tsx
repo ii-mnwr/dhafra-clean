@@ -6,7 +6,7 @@ import { TopBar } from "@/components/TopBar";
 import { Picto } from "@/components/v4/Picto";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
-import { HOUR, resolveCheckins } from "@/lib/season";
+import { HOUR, needsCrew, resolveCheckins } from "@/lib/season";
 import { ROUTE_HOURS } from "@/lib/constants";
 import { fmtAgo, fmtBags, fmtDay, fmtNum, fmtParty, sep } from "@/lib/fmt";
 import type { MapPin, MapPlot } from "@/components/CrewMap";
@@ -61,7 +61,7 @@ export default function Crew() {
 
   // The morning route: plots checked in and never stamped (older than the chosen hours, not walked by a crew),
   // and every open litter pin. Nearest first from the crew's own location when they share it, else oldest first.
-  const openCis = useMemo(() => resolved.filter((r) => !r.out && !r.ci.clearedAt).map((r) => r.ci), [resolved]);
+  const openCis = useMemo(() => resolved.filter(needsCrew).map((r) => r.ci), [resolved]);
   const stops: Stop[] = useMemo(() => {
     const byPlot = new Map<string, Extract<Stop, { type: "plot" }>>();
     for (const ci of openCis.filter((c) => now - c.t >= minH * HOUR).sort((a, b) => a.t - b.t)) {
@@ -124,7 +124,7 @@ export default function Crew() {
     const r = await fetch(url, { method, headers: { "content-type": "application/json", "x-crew-code": saved }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
     if (!r) setErr(t.failed);
     else if (r.status === 401) { setErr(t.wrongCode); signOut(); }
-    pins.reload(); cos.reload(); cis.reload();
+    pins.reload(); cos.reload(); cis.reload(); stats.reload();
   }
   const remove = (url: string) => confirm(t.confirmRemove) && call(url, "DELETE");
   // Clear a whole stop: every check-in and pin on it, with the bags counted once (on the first item).

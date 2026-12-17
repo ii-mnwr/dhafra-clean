@@ -4,11 +4,13 @@ import { areaOf, FALLBACK_AREA } from "@/lib/areas";
 
 // The open map feed: standard GeoJSON (RFC 7946) that any GIS can load by URL, such as ArcGIS Online
 // ("Add layer from URL"), QGIS or a municipal dashboard. Public and privacy-safe by construction:
-// - plots: one point per plot, placed at the rounded mean of where its camps stood (about 110 m), with
-//   this season's counts only; no times, no head counts, no single visit;
+// - plots: one point per plot used by 3+ camps this season, at the rounded median of where they checked in
+//   (about 110 m), with this season's counts only; no times, no head counts, no single visit;
 // - litter: pins pooled into cells of about 110 m, counted by kind; a cell is listed only with 2+ pins,
 //   so no single report can be traced to one camp.
 // ?season=2026 picks a season (default: the current one). CORS is open so web GIS can read it directly.
+// A plot is listed only once 3 or more camps used it this season, so no single camp's visit is published.
+const MIN_VISITS = 3;
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const cors = { "access-control-allow-origin": "*", "cache-control": "public, max-age=60" };
 
@@ -31,14 +33,15 @@ export async function GET(req: Request) {
     if (check) { p.crewChecked++; p.bags += check.bags; }
     if (!out && ci.clearedAt) { p.crewCleared++; p.bags += ci.clearedBags ?? 0; }
     if (check ? check.clean : !!out && countsClean(out)) p.clean++;
-    for (const s of [ci, out]) if (s?.lat != null && s.lng != null) { p.lats.push(s.lat); p.lngs.push(s.lng); }
+    if (ci.lat != null && ci.lng != null) { p.lats.push(ci.lat); p.lngs.push(ci.lng); }
   }
-  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-  const plotFeatures = [...plots.values()].filter((p) => p.lats.length).map((p) => {
+  // The median, so one far-off or fake position cannot drag a plot across the map.
+  const mid = (a: number[]) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const plotFeatures = [...plots.values()].filter((p) => p.visits >= MIN_VISITS && p.lats.length >= MIN_VISITS).map((p) => {
     const a = areaOf(p.plot) ?? FALLBACK_AREA;
     return {
       type: "Feature" as const,
-      geometry: { type: "Point" as const, coordinates: [r3(mean(p.lngs)), r3(mean(p.lats))] },
+      geometry: { type: "Point" as const, coordinates: [r3(mid(p.lngs)), r3(mid(p.lats))] },
       properties: { layer: "plot", plot: p.plot, area_en: a.en, area_ar: a.ar, season, visits: p.visits, left_clean: p.clean, clean_rate: Math.round((p.clean / p.visits) * 100) / 100, crew_checked: p.crewChecked, crew_cleared: p.crewCleared, bags: p.bags },
     };
   });
@@ -66,7 +69,7 @@ export async function GET(req: Request) {
         source: "Moreeb Clean",
         season,
         crs: "WGS 84 (EPSG:4326), longitude first",
-        privacy: "Plot points are the rounded mean of camp positions (~110 m). Litter is pooled in ~110 m cells with 2 or more reports. No times, head counts or single visits.",
+        privacy: "Plot points appear once 3 or more camps used the plot this season, at the rounded median of their check-in positions (~110 m). Litter is pooled in ~110 m cells with 2 or more reports. No times, head counts or single visits.",
         definitions: "left_clean: a crew's check decides when there is one, else the camper's stamp. crew_cleared: unstamped plots a crew had to clear (not clean).",
         generated: new Date().toISOString(),
       },

@@ -255,6 +255,11 @@ Pledge, crew checks, pins coming back, the problem line, the local norm.
 - [ ] `pinCollected`: جمعه الفريق، شكراً  (brief asked for «جمعه الفريق · شكرًا»; written with the Arabic comma and «شكراً» to match the house rules: no middle dot in Arabic lines, tanween on the alif as elsewhere in the app)
 - [ ] `pinGone`: لم يعد على قائمة الفرق
 - [ ] `normLine` (Done screen): معظم المخيمات في {area} تركت مواقعها نظيفة هذا الأسبوع.
+- [ ] `tracksGone` (Done screen with the dune map, headline): اختفت آثارك.
+- [ ] `tracksLine` (under it): الموقع {plot} أخضر على خريطة الفرق، فلا حاجة لأن يأتي أحد للبحث فيه.
+- [ ] `mapIn` / `mapOut` (label beside the plot on the Done map, after the plot code and «،»): سُجّل الوصول / تُرك كما وُجد
+- [ ] `mapAria` (screen readers): خريطة الموقع {plot}: تُرك كما وُجد
+- [ ] `mapCredit` (imagery credit on the Done map): الصور: Esri وMaxar وEarthstar Geographics
 - [ ] Crew check: `crewCheck` تحقّق · `checkH` ماذا وجد الفريق في {plot}؟ · `bagsLabel` أكياس حملها الفريق · `fewerBags` أكياس أقل · `moreBags` أكياس أكثر · `checkedCleanBtn` وجدناه نظيفاً · `notCleanBtn` لم يكن نظيفاً · `checkedCleanWhen` وجده فريق نظيفاً {when} · `notCleanWhen` وجده فريق غير نظيف {when} · `clearCheck` تراجع عن التحقق · `cancel` إلغاء
 - [ ] Bag counts (src/lib/fmt.ts `fmtBags`): دون أكياس · كيس واحد · كيسان · ٣–١٠ أكياس · ١١+ كيساً
 - [ ] Landing `problem`: في الموسم الماضي زار مهرجان ليوا أكثر من ٧٠٠ ألف زائر، والكثيب واحد.

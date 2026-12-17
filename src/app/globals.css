@@ -247,8 +247,42 @@ textarea.in { resize: vertical; }
   .done .low .norm { animation: none; }
 }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
-.weaving .wc { transform-box: fill-box; animation: thread 180ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(260ms + var(--i) * 7ms); }
-@keyframes thread { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+/* ink spreading from the impact: one soft bloom of the stamp's own ink, at contact (210 ms), 560 ms ease-out */
+.inkspread { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, currentColor 0 38%, transparent 70%); opacity: 0; animation: inkspread 560ms cubic-bezier(0.23, 1, 0.32, 1) 210ms both; }
+@keyframes inkspread { from { opacity: 0.3; transform: scale(0.2); } to { opacity: 0; transform: scale(1.35); } }
+
+/* ---------- motion: the weave, the loom's three beats (1.1 s from 420 ms; design/TOKENS.md) ----------
+   0–18%    the warp lifts: the warp threads rise 4 px and show; the row's shed opens with them
+   18–72%   the weft crosses in reading direction: the card-stock cover slides off with a madder thread at its edge
+   72–100%  the row is beaten tight: down 1 px past rest, then home; the warp threads go */
+.slot .wrow { position: relative; }
+.slot.anim .wrow { animation: beat 1100ms 420ms both; }
+.slot.anim .weft { position: absolute; inset: 0; background: var(--card); border-inline-start: 3px solid var(--madder); animation: weft 1100ms 420ms both; }
+.pass[dir="rtl"] .slot.anim .weft { animation-name: weftr; }
+.slot.anim .warp { position: absolute; inset: -4px 0 -1px; pointer-events: none; opacity: 0; background: repeating-linear-gradient(90deg, var(--goat-dim) 0 1px, transparent 1px 4px); animation: warp 1100ms 420ms both; }
+@keyframes beat {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  18% { transform: translateY(-4px); }
+  72% { transform: translateY(-4px); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  88% { transform: translateY(1px); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  100% { transform: none; }
+}
+@keyframes weft { 0%, 18% { transform: translateX(0); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); } 72%, 100% { transform: translateX(101%); } }
+@keyframes weftr { 0%, 18% { transform: translateX(0); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); } 72%, 100% { transform: translateX(-101%); } }
+@keyframes warp {
+  0% { opacity: 0; transform: none; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  18% { opacity: 0.6; transform: translateY(-4px); }
+  72% { opacity: 0.6; transform: translateY(-4px); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  88% { opacity: 0; transform: translateY(1px); }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
+/* Reduced motion: each beat cross-fades in place, about 200 ms, no transforms (these beat the global rule below). */
+@media (prefers-reduced-motion: reduce) {
+  .inkspread, .slot.anim .wrow, .slot.anim .warp { animation: none !important; }
+  .slot.anim .warp { opacity: 0; }
+  .slot.anim .weft { animation: fadeout 200ms ease 300ms both !important; animation-duration: 200ms !important; animation-delay: 300ms !important; }
+}
 
 /* the pass in the hand: tilt and shade (Tilt.tsx) */
 .tilt { touch-action: pan-y; }
@@ -276,6 +310,64 @@ textarea.in { resize: vertical; }
 /* the local norm: one quiet line, words only, arriving after the stamp has settled */
 .done .low .norm { font-size: 16px; color: var(--ink-dim); animation: fadein 400ms ease-out both; }
 [lang="ar"] .done .low .norm { font-size: 20px; }
+
+/* ---------- success with a location: the dune clears (TracksMap.tsx; design/TOKENS.md, Motion) ----------
+   The card stays night in both themes, like the crew map: crest and ghaf markers need the dimmed ground.
+   300–1400 ms  a wind ripple crosses the card; each drawn mark fades as it passes (500 ms, ease-out)
+   1100 ms      the plot turns from crest to ghaf (300 ms, scale 1.6 → 1) and sends one soft ring (800 ms)
+   Transform and opacity only. */
+.dd { min-height: 100svh; display: flex; flex-direction: column; max-width: 480px; margin-inline: auto; padding: 0 24px 24px; }
+.dd-head { margin-top: 16px; animation: fadein 300ms ease-out both; }
+.dd-head .k { font-family: var(--m); font-size: 14px; font-weight: 600; margin: 0; }
+[lang="ar"] .dd-head .k { font-family: var(--a); font-size: 16px; }
+.dd-head h1 { font-size: 52px; margin: 8px 0 0; }
+.dd-head h1:lang(ar) { font-size: 40px; }
+.dd-head p { margin: 8px 0 0; font-size: 18px; line-height: 1.45; }
+[lang="ar"] .dd-head p { font-size: 20px; line-height: 1.6; }
+.dd .norm { font-size: 16px; color: var(--ink-dim); margin: 16px 0 0; animation: fadein 400ms ease-out both; }
+[lang="ar"] .dd .norm { font-size: 20px; }
+.dd-acts { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; }
+.tmap { position: relative; flex: 1 1 288px; min-height: 240px; max-height: 400px; margin-top: 20px; overflow: hidden; background: #241F19; isolation: isolate; outline: 1px solid var(--rule); }
+.tm-ground { position: absolute; left: 50%; top: 50%; width: 768px; height: 768px; }
+.tm-tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 256px); line-height: 0; }
+.tm-tiles img { width: 256px; height: 256px; display: block; }
+.tm-topo { position: absolute; inset: 0; }
+.tm-topo path { fill: none; stroke: var(--sand); stroke-opacity: 0.22; stroke-width: 1; stroke-linejoin: round; }
+.tm-topo path.idx { stroke-opacity: 0.42; stroke-width: 1.5; }
+.tm-marks { position: absolute; left: 50%; top: 50%; margin: -140px 0 0 -180px; overflow: visible; }
+.tm-marks .trail { fill: none; stroke: var(--sand); stroke-opacity: 0.6; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; }
+.tm-marks .feet { fill: var(--sand); fill-opacity: 0.55; }
+.tm-marks .pit circle { fill: rgba(11, 14, 18, 0.55); stroke: var(--sand); stroke-opacity: 0.5; stroke-width: 2; }
+.tm-marks .pit circle + circle { fill: rgba(240, 122, 53, 0.35); stroke: none; }
+.tm-marks .trk { animation: fadeout 500ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(560ms + var(--x) * 2.6ms); }
+.tm-wind { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* the ripple: a band 60% of the card wide, soft sand streaks laid like aeolian ripples, crossing once */
+.tm-wind i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 60%; transform: translateX(-100%);
+  background: repeating-linear-gradient(100deg, transparent 0 20px, rgba(234, 219, 192, 0.22) 20px 23px, rgba(60, 42, 20, 0.22) 23px 26px, transparent 26px 40px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent);
+  animation: wind 1100ms cubic-bezier(0.65, 0, 0.35, 1) 300ms both; }
+@keyframes wind { from { transform: translateX(-100%); } to { transform: translateX(167%); } }
+.tm-plot { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; outline: 2px solid var(--sky); }
+.tm-plot.open { background: var(--crest); animation: fadeout 300ms ease 1100ms both; }
+.tm-plot.none { background: var(--sky); outline: 2px solid var(--sand-dim); animation: fadeout 300ms ease 1100ms both; }
+.tm-plot.ok { background: var(--ghaf-moon); opacity: 0; animation: plotok 300ms cubic-bezier(0.23, 1, 0.32, 1) 1100ms both; }
+@keyframes plotok { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+.tm-ring { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--ghaf-moon); opacity: 0; animation: tmring 800ms cubic-bezier(0.23, 1, 0.32, 1) 1100ms both; }
+@keyframes tmring { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(4); } }
+.tm-lab { position: absolute; left: 50%; top: calc(50% + 20px); transform: translateX(-50%); display: grid; justify-items: center; background: rgba(11, 14, 18, 0.84); color: var(--sand); font-size: 14px; line-height: 1.3; padding: 4px 8px; white-space: nowrap; }
+.tm-lab:lang(ar), [lang="ar"] .tm-lab { font-family: var(--a); font-size: 16px; }
+.tm-lab b { font-family: var(--m); font-weight: 600; }
+.tm-lab > span { grid-area: 1 / 1; }
+.tm-lab .tm-in { animation: fadeout 300ms ease 1100ms both; }
+.tm-lab .tm-out { opacity: 0; animation: fadein 300ms ease 1100ms both; }
+.tm-credit { position: absolute; inset-inline-end: 0; bottom: 0; font-size: 12px; line-height: 1.3; color: #B9B3A4; background: rgba(11, 14, 18, 0.84); padding: 2px 6px; }
+@media (prefers-reduced-motion: reduce) {
+  /* each beat cross-fades in place: the marks go, then the plot turns green; no wind, no ring, no scale */
+  .tm-wind, .tm-ring { display: none; }
+  .tm-marks .trk { animation: fadeout 200ms ease both !important; animation-duration: 200ms !important; animation-delay: 300ms !important; }
+  .tm-plot.open, .tm-plot.none, .tm-lab .tm-in { animation: fadeout 200ms ease both !important; animation-duration: 200ms !important; animation-delay: 700ms !important; }
+  .tm-plot.ok, .tm-lab .tm-out { animation: fadein 200ms ease both !important; animation-duration: 200ms !important; animation-delay: 700ms !important; }
+}
 
 /* ---------- share ---------- */
 .sharebox { display: flex; justify-content: center; margin-top: 8px; }

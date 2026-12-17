@@ -17,6 +17,7 @@ import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
 import { useMounted, useNow } from "@/lib/hooks";
 import { hapticOnContact } from "@/lib/motion";
 import { Tilt } from "@/components/v4/Tilt";
+import { TracksMap } from "@/components/v4/TracksMap";
 import { safePlot } from "@/lib/time";
 
 type Mode = "loading" | "arrive" | "arrived" | "leave" | "stamped" | "done";
@@ -135,7 +136,7 @@ export default function PlotPage() {
     setBusy(false);
     if (!r.ok) return setErr(r.why === "busy" ? t.busy : t.failed);
     const d = r.data;
-    const p: PassRec = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token };
+    const p: PassRec = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token, ...(l ? { at: l } : {}) };
     savePass(p);
     setPass(p);
     setMode("arrived");
@@ -170,16 +171,18 @@ export default function PlotPage() {
     const body = { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) };
     const r = await send<{ checkout: Checkout; token: string }>("/api/checkouts", body);
     setBusy(false);
+    // Where the plot is, for the Done screen's map: the stamp's own location, else the one from check-in.
+    const at = l ?? pass?.at;
     let p: PassRec;
     if (r.ok) {
       const d = r.data;
       // An early stamp is kept but not clean: no stamp, no sadu row and no share card on the pass.
-      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: !d.checkout.early, early: !!d.checkout.early || undefined, checkoutId: d.checkout.id, checkoutToken: d.token };
+      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: !d.checkout.early, early: !!d.checkout.early || undefined, checkoutId: d.checkout.id, checkoutToken: d.token, ...(at ? { at } : {}) };
       setEarly(!!d.checkout.early);
     } else if (r.why === "offline") {
       // No signal: the stamp is kept on this phone and sent when the signal is back, with this time.
-      const at = Date.now();
-      p = { ...(pass ?? newPass(plot!, at)), outAt: at, clean: true, pending: true };
+      const now = Date.now();
+      p = { ...(pass ?? newPass(plot!, now)), outAt: now, clean: true, pending: true, ...(at ? { at } : {}) };
       queue("/api/checkouts", body, p.id);
     } else return setErr(r.why === "busy" ? t.busy : t.failed);
     savePass(p);
@@ -187,7 +190,8 @@ export default function PlotPage() {
     setMode("stamped");
     hapticOnContact();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => setMode("done"), reduce ? 1200 : 1800);
+    // strike (0–510 ms) and weave (420–1520 ms) on the pass, then the Done screen
+    setTimeout(() => setMode("done"), reduce ? 1200 : 1700);
   }
 
   // Undo from the success screen: back to the leaving screen with the pass open again.
@@ -201,6 +205,32 @@ export default function PlotPage() {
     setEarly(false);
     setNote(t.undone);
     setMode("leave");
+  }
+
+  // ---------- success with a location: the dune clears and the plot turns green on the crews' map ----------
+  // Only for a clean stamp the server has: an early stamp, a stamp still waiting for signal, or a phone that
+  // gave no location keeps the stamp screen below (the crews' map would not show the plot green yet).
+  if (mode === "done" && pass?.outAt && pass.clean && !pass.pending && !early && pass.at) {
+    const undo = !!pass.checkoutToken && now - pass.outAt < UNDO_MS;
+    return (
+      <main className="dd">
+        <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass.outAt, lang)}</span>} />
+        <div className="dd-head">
+          <p className="k">{pass.inAt ? t.leftAsFound : t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}</p>
+          <h1 className="d1">{t.tracksGone}</h1>
+          <p>{fill(t.tracksLine, { plot })}</p>
+        </div>
+        <TracksMap lat={pass.at.lat} lng={pass.at.lng} plot={plot} checkedIn={!!pass.inAt} rtl={lang === "ar"}
+          labelIn={t.mapIn} labelOut={t.mapOut} label={fill(t.mapAria, { plot })} credit={t.mapCredit} />
+        {norm && <p className="norm">{fill(t.normLine, { area })}</p>}
+        {sentNow && <p className="note" role="status">{t.sentNow}</p>}
+        <div className="dd-acts">
+          <Link className="btn" href={`/pass/share?id=${pass.id}`}>{t.shareCard}</Link>
+          <Link className="btn quiet" href="/pass">{t.myPasses}</Link>
+          {undo && <button className="lnk dim" style={{ marginTop: 0 }} onClick={undoDone}>{fill(t.undoUntil, { time: fmtTime(pass.outAt + UNDO_MS, lang) })}</button>}
+        </div>
+      </main>
+    );
   }
 
   // ---------- success: the plot, the stamp, "Left clean", done ----------

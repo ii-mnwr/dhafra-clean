@@ -66,6 +66,8 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
   const press = (size: number) => (
     <>
       {stamped && animate && <i className="stamp-shadow" aria-hidden="true" />}
+      {/* ink spreading from the impact, once, at contact */}
+      {stamped && animate && <i className="inkspread" aria-hidden="true" />}
       {/* The press: the stamp comes down in 3D, squashes on contact, the ink spreads, the card dips. */}
       <div className={`press${stamped && animate ? " land" : ""}`} aria-hidden={!stamped}>
         <div className="ink">
@@ -126,8 +128,14 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
           ))}
           <div className="rl">
             <span>{fill(t.liwa, { y: yr(v.season) })}</span>
-            <div className={`slot${stamped ? " filled" : ""}${animate ? " anim" : ""}`} data-slot>
-              <div className="wrow"><WeaveRow w={232} seed={v.past.length * 3} weave={animate && stamped} rtl={ar} /></div>
+            <div className={`slot${stamped ? " filled" : ""}${animate && stamped ? " anim" : ""}`} data-slot>
+              {/* The loom's three beats (design/TOKENS.md, Motion): the warp lifts, the weft crosses in reading
+                  direction (the cover slides off right to left in Arabic), and the row is beaten tight. */}
+              <div className="wrow">
+                <WeaveRow w={232} seed={v.past.length * 3} />
+                {animate && stamped && <i className="weft" aria-hidden="true" />}
+              </div>
+              {animate && stamped && <i className="warp" aria-hidden="true" />}
               {!stamped && <span className="wait">{v.early ? t.earlyPass : leftSome ? t.leftForCrew : t.wovenWhen}</span>}
             </div>
           </div>

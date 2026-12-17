@@ -2,9 +2,8 @@
 // These four wools appear only here and in the share-card band, never as text.
 export const WOOL = { madder: "#A8221B", goat: "#1B1714", wool: "#EFE6D6", camel: "#8A5A35" };
 
-// One column per 4 px warp. When `weave` is set, the columns come in thread by thread in reading order
-// (left to right, or right to left in Arabic); see .weaving in globals.css.
-export function WeaveRow({ w, h = 12, seed = 0, x, y, width, weave = false, rtl = false }: { w: number; h?: number; seed?: number; x?: number; y?: number; width?: number; weave?: boolean; rtl?: boolean }) {
+// One column per 4 px warp. This season's row is woven in on the pass by the slot around it (.slot.anim in globals.css).
+export function WeaveRow({ w, h = 12, seed = 0, x, y, width }: { w: number; h?: number; seed?: number; x?: number; y?: number; width?: number }) {
   const cell = 4, cols = Math.ceil(w / cell), u = h / 3;
   const columns: React.ReactNode[] = [];
   for (let c = 0; c < cols; c++) {
@@ -14,10 +13,10 @@ export function WeaveRow({ w, h = 12, seed = 0, x, y, width, weave = false, rtl 
     for (let k = 0; k < v; k++) r.push(<rect key={`m${k}`} x={c * cell} y={h - (k + 1) * u} width={cell} height={u} fill={WOOL.madder} />);
     if (p === 6 || p === 8) r.push(<rect key="w" x={c * cell} y={h / 3} width={cell} height={h / 3} fill={WOOL.wool} />);
     if (p === 7) r.push(<rect key="c" x={c * cell} y={h / 3} width={cell} height={h / 3} fill={WOOL.camel} />);
-    columns.push(weave ? <g key={c} className="wc" style={{ "--i": rtl ? cols - 1 - c : c } as React.CSSProperties}>{r}</g> : <g key={c}>{r}</g>);
+    columns.push(<g key={c}>{r}</g>);
   }
   return (
-    <svg x={x} y={y} width={width ?? "100%"} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMinYMid slice" shapeRendering="crispEdges" aria-hidden="true" style={{ display: "block" }} className={weave ? "weaving" : undefined}>
+    <svg x={x} y={y} width={width ?? "100%"} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMinYMid slice" shapeRendering="crispEdges" aria-hidden="true" style={{ display: "block" }}>
       {columns}
     </svg>
   );

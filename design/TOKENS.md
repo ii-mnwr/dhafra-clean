@@ -77,8 +77,10 @@ Values from `motion-rules`, `apple-design`, `choreograph` and the Apple Wallet r
 | Stamp shadow | 0–260 ms: goat hair 0 → 10% → 0, scale 1.2 → 0.9 | none |
 | Haptic | `navigator.vibrate(12)` at 210 ms (Android; iOS has none) | none |
 | Whole stamp | | 150 ms fade to the stamped state, no scale, tilt or dip |
-| Weave row | from 260 ms: one 4 px thread every 7 ms in reading order (right to left in Arabic), each 180 ms: opacity 0 → 1 and 3 px drop, ease-out. About 820 ms in all. | row shown complete |
-| Leaving → success screen | 1.8 s after the stamp (1.2 s with reduced motion) | |
+| Ink spread | at 210 ms: one soft bloom of the stamp's ink from the impact, scale 0.2 → 1.35, opacity 0.3 → 0, 560 ms ease-out | none |
+| Weave row (the loom's three beats) | 420–1520 ms, ease `cubic-bezier(.77,0,.175,1)`: warp lifts (0–18%: warp threads show and rise 4 px with the row's shed), weft crosses in reading direction (18–72%: a card-stock cover with a madder thread at its edge slides off, right to left in Arabic), row beaten tight (72–100%: 1 px past rest and home; warp threads go). Only seasons this phone stamped clean are rows; no gap row is invented. | the cover cross-fades off in place, 200 ms |
+| Leaving → success screen | 1.7 s after the stamp (1.2 s with reduced motion) | |
+| Success with a location: the dune clears | Only for a clean stamp the server has and a location from the stamp or the check-in (else the stamp screen below). A static card: 3 × 3 Esri tiles at z16 dimmed like the crew map's NIGHT paint, real contours inside the surveyed dune, drawn (unlabelled) footprints, tyre marks and a covered fire pit. 300–1400 ms a wind ripple crosses once (translateX, `cubic-bezier(.65,0,.35,1)`); each mark fades as it passes (500 ms). At 1100 ms the plot turns crest → ghaf-moon (cross-fade with scale 1.6 → 1, 300 ms) and sends one soft ring (800 ms); the label cross-fades "checked in" → "left as found". Whole stamp-to-green sequence about 3.6 s. | no wind, no ring: marks fade at 300 ms, plot and label cross-fade at 700 ms, 200 ms each |
 | Success screen | the same stamp press, the dune ground dips 2 px | fade |
 | Pass tilt | pointer or touch drag, ±6°, perspective 1000 px, critically damped follow (k 0.18 per frame ≈ response 0.3 s, bounce 0); flat again on leave. Phone tilt only after a tap (iOS permission); ±20° → ±6°, low-pass α 0.15, calibrated to the first reading. Listeners stop off screen and when the page is hidden. | flat, no listeners |
 | Hero dune | 4 layers (imagery 0.25, low 0.5, middle 0.75, high 1.0) and the plot (1.15) shift up to 32 × 20 px against the pointer; on phones they follow scroll (5% of scroll, first 640 px). Critically damped follow, k 0.12. The stamped plot rises 8 px off its footprint, 500 ms ease-out. | layers still |
@@ -91,7 +93,7 @@ Values from `motion-rules`, `apple-design`, `choreograph` and the Apple Wallet r
 | Local norm line (Done) | 400 ms fade in | shown at once |
 | Button press | scale 0.97 on press, 150 ms ease-out, never on disabled | kept (no travel) |
 
-No motion loops. Nothing over about 600 ms except the stamp sequence and the weave row that belongs to it.
+No motion loops. Nothing over about 600 ms except the stamp sequence: the strike, the weave row and the dune that follow it, once per stamp.
 
 ## Upgrades (17 Dec 2026)
 

@@ -18,6 +18,9 @@ export type Pass = {
   checkoutToken?: string;
   // Stamped with no signal: saved on this phone, waiting in the outbox to be sent.
   pending?: boolean;
+  // Where the phone was at check-in or at the stamp, if the camper allowed it. Stays on this phone; it only
+  // places the plot on the Done screen's map.
+  at?: { lat: number; lng: number };
 };
 
 const KEY = "mc-passes";

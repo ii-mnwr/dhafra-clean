@@ -21,6 +21,9 @@ Every winter, hundreds of thousands of people camp around Tal Moreeb for the Liw
 ## How it shows the harm goes down
 The "What we measure" section of the public page is live from the database: the share of used plots stamped clean this season (check-in gives the real total), plots checked in and never stamped, and the median time from a litter pin to "cleared". With no data yet it shows an empty state, never sample numbers. Design: `design/PHILOSOPHY.md`, `design/TOKENS.md`, `design/REFERENCE_LOCK.md`.
 
+## Pilot plan
+One Tal Moreeb zone of about 50 pitches during this festival, run by the crews already there, with targets for the clean rate and crew-confirmed stamps: [docs/pilot.md](docs/pilot.md).
+
 ## How real people tested it
 See [docs/testing.md](docs/testing.md).
 

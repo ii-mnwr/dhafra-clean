@@ -38,9 +38,13 @@ export async function POST(req: Request) {
   // Stamped clean within minutes of this phone's own check-in: kept, flagged, not counted as clean.
   // A stamp with no check-in id gets the same rule: any check-in on this plot in the last MIN_STAY makes it early
   // (leaving the id out used to skip the rule).
-  const ci = checkinId ? await getCheckin(checkinId) : null;
-  const recent = !checkinId && clean && (await listCheckins()).some((x) => x.plot === plot && x.t <= t && t - x.t < MIN_STAY_MS);
-  const early = clean && ((!!ci && ci.plot === plot && t - ci.t < MIN_STAY_MS) || recent);
+  // A check-in id only links when it exists and is for THIS plot; otherwise the stamp is treated as having
+  // no check-in (unverified), so another plot's or a made-up id can neither link nor dodge the early rule.
+  const found = checkinId ? await getCheckin(checkinId) : null;
+  const ci = found && found.plot === plot ? found : null;
+  const linkId = ci ? checkinId : undefined;
+  const recent = !ci && clean && (await listCheckins()).some((x) => x.plot === plot && x.t <= t && t - x.t < MIN_STAY_MS);
+  const early = clean && ((!!ci && t - ci.t < MIN_STAY_MS) || recent);
   const c: Checkout = {
     id: newId(),
     t,
@@ -48,7 +52,7 @@ export async function POST(req: Request) {
     clean,
     token: newToken(),
     ...(loc ?? {}),
-    ...(checkinId ? { checkinId } : {}),
+    ...(linkId ? { checkinId: linkId } : {}),
     ...(early ? { early: true } : {}),
   };
   await addCheckout(c);

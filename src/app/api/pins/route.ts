@@ -19,6 +19,11 @@ export async function POST(req: Request) {
   const loc = readLatLng(b);
   if (!loc && !plot) return Response.json({ error: "location" }, { status: 400 });
   const kind: PinKind = [...PIN_KINDS, "plastic", "bulky", "other"].includes(b?.kind) ? b.kind : "other";
+  // The same litter reported again (same kind, same plot or within ~40 m, still open, last 6 hours) is the same pin:
+  // repeats and spam never pile up as separate stops on the crews' route.
+  const near = (p: Pin) => (plot && p.plot === plot) || (loc && p.lat != null && p.lng != null && Math.abs(p.lat - loc.lat) < 0.0004 && Math.abs(p.lng - loc.lng) < 0.0004);
+  const dup = (await listPins()).find((p) => p.status === "open" && p.kind === kind && Date.now() - p.t < 6 * 3600 * 1000 && near(p));
+  if (dup) return Response.json({ pin: pub(dup), duplicate: true }, { status: 200 });
   // A pin saved on a phone without signal is sent later with the time it was made (up to 48 hours back).
   const now = Date.now(), at = Number(b?.at);
   const pin: Pin = {

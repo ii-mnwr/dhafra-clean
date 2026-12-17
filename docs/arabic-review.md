@@ -296,3 +296,19 @@ The old landing strings above (`problem`, `heroReal`, `rateP`, the ledger split 
 - [ ] Rules: أطفئ النار وغطِّ الرماد بالرمل. · خذ كل كيس إلى الحاوية أو معك. · لا تدفن شيئاً، فإبل الظفرة ترعى هنا بعد المهرجان.
 - [ ] Nav and footer: أبلغ عن مخلفات · الفرق · لوحات المواقع · لوحات المواقع وبيانات الخريطة
 - [ ] `foot`: المواقع والمخلفات فقط: لا أسماء ولا وجوه ولا تتبّع، هاكاثون تطوير، الظفرة
+
+## Identity: the survey sheet (src/lib/i18n.tsx, src/app/plots, src/components/Brand.tsx, 17 Dec 2026)
+
+Copy from `docs/ideas.md` (surveyor's voice). Have the same reviewer check these.
+
+- [ ] Lockup: «مريب نظيف» beside MOREEB CLEAN (Kufam 800)
+- [ ] `set` (small line above «تُرك كما وُجد» on the stamped pass and the Done screen): ثُبِّت.  — the surveyor's verb for a mark that has been placed; confirm it reads naturally to a camper, or suggest «تمّ التثبيت» / «خُتم».
+- [ ] `setAria` (screen readers, the mark on the Done screen): علامة مريب مثبّتة على الموقع {plot}
+- [ ] `walletEmpty`: لا مواقع مسجّلة على هذا الهاتف. · `walletEmptyHint`: امسح اللوحة عند موقعك لتفتح صفحته.
+- [ ] `routeEmpty` (crew): لا محطات في الجولة. كل موقع مستخدم مسجّل نظيفاً، ولا بلاغات مفتوحة.
+- [ ] `ledgerEmpty` (crew Plots tab): لا قراءات بعد. أول ختم في الموسم يفتح هذا السجل.
+- [ ] `clearedBooked` (booked above a struck pin): أُزيلت {time}
+- [ ] Plot sign front: `signPromise` اترك المكان كما وجدته. · `signScan` امسح عند وصولك ومغادرتك.
+- [ ] Plot sign back: `signKey` مفتاح الخريطة · `signDrawn` مرسومة من قياسات تل مرعب: ارتفاعات SRTM، خلايا ٣٠ م.
+- [ ] Map key labels: القمة · موقع · تُرك كما وُجد · مخيّم الآن · مخلفات للفريق · جولة الفريق · منسوب
+- [ ] Print page: `printBack` اطبع مفتاح الخريطة على الظهر · `backTitle` ظهر كل لوحة · `backHint` يُطبع بعد كل لوحة، فتضعه الطباعة على الوجهين في ظهرها.

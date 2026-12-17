@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moreeb Clean · identity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Kufam:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --sabkha: #F1EEE7; --goat: #1B1714; --goat-dim: #4D4337; --crest: #E2A65B; --ghaf: #2F4A22; --ember: #A8432A; --card: #FBF7EE;
+    --f: "Archivo", system-ui, sans-serif; --m: "IBM Plex Mono", monospace; --a: "IBM Plex Sans Arabic", sans-serif; --k: "Kufam", "IBM Plex Sans Arabic", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--sabkha); color: var(--goat); font: 16px/1.55 var(--f); }
+  .collar { background: var(--goat); color: var(--sabkha); }
+  .collar .in { max-width: 1200px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; font: 600 12px/1.4 var(--m); letter-spacing: .04em; }
+  .collar .nm { font: 850 22px/1 var(--f); font-stretch: 66%; letter-spacing: 0; }
+  .collar .nm-ar { font: 800 22px/1 var(--k); }
+  main { max-width: 1200px; margin: 0 auto; padding: 0 32px 80px; }
+  h1 { font: 850 clamp(56px, 8vw, 112px)/0.88 var(--f); font-stretch: 62%; letter-spacing: -0.015em; margin: 56px 0 8px; }
+  h1 .ar { display: block; font: 800 clamp(40px, 5.6vw, 76px)/1.35 var(--k); letter-spacing: 0; direction: rtl; text-align: right; }
+  .intro { max-width: 64ch; font-size: 18px; margin: 16px 0 0; }
+  section { border-top: 2px solid var(--goat); margin-top: 64px; padding-top: 18px; display: grid; grid-template-columns: 3fr 9fr; gap: 32px; }
+  @media (max-width: 860px) { section { grid-template-columns: 1fr; } }
+  section > header h2 { font: 850 34px/1 var(--f); font-stretch: 66%; margin: 0; }
+  section > header h2 .ar { display: block; font: 700 24px/1.5 var(--k); }
+  section > header p { font: 400 13px/1.5 var(--m); color: var(--goat-dim); margin: 10px 0 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; }
+  .tile { background: var(--card); border: 1px solid rgba(27,23,20,.15); padding: 20px; }
+  .tile.dark { background: var(--goat); color: var(--sabkha); border-color: var(--goat); }
+  .tile.crest { background: var(--crest); border-color: var(--crest); }
+  .cap { font: 400 12px/1.45 var(--m); color: var(--goat-dim); margin-top: 8px; max-width: 46ch; }
+  .rules { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  @media (max-width: 860px) { .rules { grid-template-columns: 1fr; } }
+  .rules li { padding: 12px 0; border-bottom: 1px solid rgba(27,23,20,.15); }
+  .rules b { display: block; font: 800 20px/1.1 var(--f); font-stretch: 72%; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .sw div { border: 1px solid rgba(27,23,20,.15); background: var(--card); }
+  .sw i { display: block; height: 96px; }
+  .sw p { margin: 0; padding: 10px 12px; font: 400 12px/1.5 var(--m); }
+  .sw p b { font: 700 14px/1.3 var(--f); display: block; }
+  .types div { padding: 14px 0; border-bottom: 1px solid rgba(27,23,20,.15); display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: baseline; }
+  @media (max-width: 860px) { .types div { grid-template-columns: 1fr; } }
+  .types span { font: 400 12px/1.4 var(--m); color: var(--goat-dim); }
+  .sym { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .sym div { background: var(--card); border: 1px solid rgba(27,23,20,.15); padding: 16px; }
+  .sym svg { display: block; width: 48px; height: 48px; }
+  .sym p { margin: 10px 0 0; font: 400 12px/1.4 var(--m); }
+  .sym p b { display: block; font: 700 14px/1.3 var(--f); }
+  .sym p span { font: 600 14px/1.5 var(--a); display: block; }
+</style>
+</head>
+<body>
+<div class="collar"><div class="in"><span class="nm-ar">مريب نظيف</span><span class="nm">MOREEB CLEAN</span><span>IDENTITY · SHEET 1</span><span>TAL MOREEB · 22.981 N 53.787 E</span><span>CREST 224 M · SRTM 30 M · CONTOURS 5 M</span><span>LIWA 2026</span></div></div>
+<main>
+  <h1>The survey sheet<span class="ar">ورقة المسح</span></h1>
+  <p class="intro">Moreeb Clean is drawn the way a surveyor draws a place: from measurements, in one ink, with a fixed collar for the facts and the land left free. The mark is the dune's own section; the colours are its materials; every number is measured or counted.</p>
+
+  <section id="mark">
+    <header><h2>The mark<span class="ar">العلامة</span></h2><p>The Moreeb trig. A survey triangulation symbol (triangle and dot, as on Ordnance Survey and GSI maps), drawn with Tal Moreeb's own section: the windward flank and the steeper slip face from our profile, heights doubled as sections are drawn. The dot is the crest, 224 m.</p></header>
+    <div>
+      <div class="row">
+        <div class="tile"><div data-asset="mark-large"></div><p class="cap">Large (180 px and up): contour cuts at 120, 160 and 200 m, measured.</p></div>
+        <div class="tile"><div data-asset="mark-solid-96"></div><p class="cap">Solid, 96 px</p></div>
+        <div class="tile"><div data-asset="mark-solid-32"></div><p class="cap">32 px</p></div>
+        <div class="tile dark"><div data-asset="mark-reverse-96"></div><p class="cap" style="color:#c9c1af">Reversed in the collar</p></div>
+      </div>
+      <p class="cap" style="margin-top:16px">Construction: d = dot width. Base 9d. Left flank 36°, right face 61° (20° and 42° measured, doubled). Dot centred on the triangle's incentre. Clear space 2d. Never symmetric, rounded, shaded or tinted.</p>
+    </div>
+  </section>
+
+  <section id="lockups">
+    <header><h2>Lockups<span class="ar">الشعار مع الاسم</span></h2><p>Arabic leads, at the same height as the English capitals, with a hairline between. The favicon and app icon carry no letters.</p></header>
+    <div class="row">
+      <div class="tile"><div data-asset="lockup-h"></div><p class="cap">Horizontal</p></div>
+      <div class="tile"><div data-asset="lockup-stack"></div><p class="cap">Stacked, with the survey line</p></div>
+      <div class="tile crest"><div data-asset="appicon-128"></div><p class="cap">App icon on crest stock</p></div>
+      <div class="tile"><div data-asset="favicon-32"></div><p class="cap">Favicon, drawn at 32 px</p></div>
+    </div>
+  </section>
+
+  <section id="colour">
+    <header><h2>Colour is a material<span class="ar">اللون مادة</span></h2><p>Each colour has one job and a "never". Everything must also work in black ink alone.</p></header>
+    <div class="sw">
+      <div><i style="background:#F1EEE7"></i><p><b>Sabkha · #F1EEE7</b>The salt flat. The ground of public pages and prints. Never a card on a card.</p></div>
+      <div><i style="background:#1B1714"></i><p><b>Goat · #1B1714</b>Sadu goat-hair black. All ink, the collar. 15.4:1 on sabkha.</p></div>
+      <div><i style="background:#E2A65B"></i><p><b>Crest · #E2A65B</b>The lit dune crest. Sign stock and plots in use. Always a ground under black (8.3:1), never text on white.</p></div>
+      <div><i style="background:#2F4A22"></i><p><b>Ghaf · #2F4A22</b>Ghaf leaf. Only "left as found": the stamp, a swept plot. 8.5:1 on sabkha.</p></div>
+      <div><i style="background:#A8432A"></i><p><b>Ember · #A8432A</b>Burnt ember. Only the litter symbol, never a whole plot on public pages. 5.2:1 on sabkha.</p></div>
+      <div><i style="background:#FBF7EE"></i><p><b>Card · #FBF7EE</b>Print-shop card. Only the pass.</p></div>
+    </div>
+  </section>
+
+  <section id="type">
+    <header><h2>Type<span class="ar">الخط</span></h2><p>Four families, each with one role. Arabic is never letter-spaced or set in capitals; it is set one optical step larger.</p></header>
+    <div class="types">
+      <div><span>Arabic display · Kufam 800<br>Wael Morcos, for signs</span><p style="margin:0;font:800 44px/1.3 var(--k);direction:rtl;text-align:right">اترك موقعك كما وجدته</p></div>
+      <div><span>English display · Archivo 850 at 64% width</span><p style="margin:0;font:850 52px/0.9 var(--f);font-stretch:64%">Leave it as you found it · TM-044</p></div>
+      <div><span>Measured things · IBM Plex Mono</span><p style="margin:0;font:600 16px/1.5 var(--m)">CREST 224 M · 22.981 N 53.787 E · NIGHT 7 OF 23</p></div>
+      <div><span>Arabic text and UI · IBM Plex Sans Arabic</span><p style="margin:0;font:400 20px/1.7 var(--a);direction:rtl;text-align:right">لكل موقع تخييم لوحة صفراء. امسحها عند وصولك وعند مغادرتك.</p></div>
+    </div>
+  </section>
+
+  <section id="symbols">
+    <header><h2>Symbols<span class="ar">الرموز</span></h2><p>All taken from survey maps, one 24 px grid, square ends.</p></header>
+    <div class="sym" data-symbols></div>
+  </section>
+
+  <section id="sign">
+    <header><h2>The plot sign<span class="ar">لوحة الموقع</span></h2><p>A6, black on crest stock, one ink. Collar, the plot code large enough to read from a car, the promise in both scripts, the QR and the plot's own position.</p></header>
+    <div class="row"><div data-asset="sign"></div></div>
+  </section>
+
+  <section id="share">
+    <header><h2>Share card and social image<span class="ar">بطاقة المشاركة</span></h2><p>Good news only, like Burning Man's MOOP map read as feedback: the dune, the sweep, your plot. The social image is for links to the site.</p></header>
+    <div class="row"><div data-asset="share" style="width:324px"></div><div data-asset="og" style="width:600px"></div></div>
+  </section>
+
+  <section id="rules">
+    <header><h2>Rules<span class="ar">القواعد</span></h2><p>Eight, short.</p></header>
+    <ul class="rules">
+      <li><b>Draw from the survey.</b>Marks come from survey symbols and our own data, never swooshes, camels, palms or falcons.</li>
+      <li><b>Keep the measured slopes.</b>No symmetric triangle, no rounded corners, gradients or shadows on the mark.</li>
+      <li><b>Every number is measured or counted.</b>No round figures, no claims our data can't back.</li>
+      <li><b>Arabic leads, at equal size.</b>Written, not translated; never letter-spaced.</li>
+      <li><b>Crest is a ground.</b>Black on crest, never crest text on white.</li>
+      <li><b>Green means left as found.</b>Nothing else is ghaf.</li>
+      <li><b>Draw the small sizes.</b>Use the favicon and solid mark below 180 px; never shrink the large mark.</li>
+      <li><b>Feedback, never shaming.</b>Public pieces show what went right; litter is a crew task, not a name.</li>
+    </ul>
+  </section>
+</main>
+<script src="identity-assets.js"></script>
+</body>
+</html>

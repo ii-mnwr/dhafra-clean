@@ -1,5 +1,59 @@
 # Arabic strings waiting for a fluent reader
 
+## Round 2 copy edit (17 Dec 2026, branch `arabic-r2`)
+
+**This is an AI review (Claude), not a human fluent reader.** It does not count as the sign-off Principle 5 asks for. An Emirati reader still needs to read every line below on a phone.
+
+Fixed and not reopened: the name «تل مرعب نظيف», the place «تل مرعب» (never «مريب»). Older lines further down still show «مريب»; the code now says «مرعب» everywhere.
+
+Terms used across the app (one Arabic word each):
+pass = بطاقة · stamp = ختم · plot = موقع · crew = الفريق / الفرق · pin = بلاغ · route = جولة · register/ledger = السجل · scan = امسح · sweep (the front-page grid) = حصر المواقع · a phone's GPS position = مكان (kept apart from موقع, which always means the plot).
+
+| Key | Before | After | Why |
+|---|---|---|---|
+| `getPass` | احصل على بطاقة موقعي | خذ بطاقة موقعك | Mixed "you" (احصل) and "my" (موقعي) in one button; one voice now, and shorter |
+| `q2` (leaving check) | أطفأتُ النار وغطّيت الرماد بالرمل | أطفأتُ النار وغطّيتُ الرماد وأخذتُ الفحم | English says "charcoal taken"; the Arabic dropped it. Vowel marks now match q1 |
+| `leftSomething` | اضطررت لترك شيء | اضطررتُ إلى ترك شيء | «اضطر» takes «إلى» in MSA |
+| `noSignup` | بلا تسجيل… | دون تسجيل… | Same wording as the front page note |
+| `busy` | إرسال كثير من هذه الشبكة… | طلبات كثيرة من هذه الشبكة… | «إرسال كثير» is a word-for-word rendering; «طلبات كثيرة» is how Arabic apps say it |
+| `crewSignInFirst` | ادخل برمز الفريق… | سجّل الدخول برمز الفريق… | «ادخل» reads as "come in"; «سجّل الدخول» is the usual sign-in term |
+| `useGps` | استخدم موقعي | حدّد مكاني | «موقع» means the plot everywhere else; GPS position is now «مكان» |
+| `locating` | جارٍ تحديد موقعك… | جارٍ تحديد مكانك… | Same: plot ≠ position |
+| `gpsFail` | تعذّر تحديد موقعك. اسمح بالوصول إلى الموقع وحاول مجدداً. | تعذّر تحديد مكانك. فعّل خدمات الموقع وحاول مجدداً. | «خدمات الموقع» is the phone's own name for the setting (iOS/Android Arabic) |
+| `gotLoc` | تم تحديد الموقع | حُدِّد مكانك | Plot ≠ position |
+| `noGpsPlot` | بلا موقع جغرافي… | دون تحديد المكان… | Plot ≠ position |
+| `noGpsTypePlot` | تعذّر تحديد الموقع. اكتب بدلاً منه رمز الموقع… | تعذّر تحديد مكانك. اكتب رمز الموقع… | "the location… instead of it, the plot code" was two different مواقع in one line |
+| `noLoc` (crew list) | بلا موقع | بلا إحداثيات | "no plot" was the wrong reading; crews understand إحداثيات |
+| `undoUntil` | تراجع، حتى {time} | تراجع حتى {time} | The comma split one phrase in two |
+| `shareTitle` | بطاقة للمشاركة · ٩:١٦ | بطاقة للمشاركة (٩:١٦) | House rule: no middle dot next to Arabic-Indic digits (reads as ٠) |
+| `sentThanks` | …بدل البحث في الكثبان | …بدلاً من البحث في الكثبان | Standard MSA form |
+| `leftRecorded` | الموقع {plot} على جولة الفرق الصباحية. | الموقع {plot} ضمن جولة الفرق الصباحية. | "on the route" in Arabic is «ضمن» |
+| `routeEmpty` | …كل موقع مستخدم مسجّل نظيفاً… | …خُتمت كل المواقع المستخدمة نظيفة… | «مسجّل نظيفاً» is a calque of "booked clean"; uses the app's stamp verb |
+| `geoFeed` | بيانات الخريطة المفتوحة (GeoJSON) | افتح بيانات الخريطة (GeoJSON) | Read as "the open map data"; it is a link, so a verb |
+| `pledgeHint` | يقع ختمك هنا عند المغادرة. | هنا يُوضع ختمك عند المغادرة. | «يقع» for a stamp landing reads translated |
+| `clearedBooked` | أُزيلت {time} | أُزيل {time} | Matches `cleared` «أُزيل» on the same row |
+| `symInUse` (map key) | مخيّم الآن | فيه مخيّم الآن | Alone, «مخيّم» can read as "camper"; "a camp is here now" |
+| landing `sweep` | المسح | حصر المواقع | «المسح» is also "scan" (امسح الرمز) a few lines down; «حصر» is the register/census word |
+| landing `leave` (front button) | مغادر | سأغادر | Pairs with «وصلت»: both first person, as in "I'm arriving / I'm leaving" |
+| landing facts, steepest | …ووجه الانزلاق نفسه أشد | …أشد انحداراً | «أشد» alone leaves "steeper" unsaid |
+| landing `notPrinted` | ليس رمز موقع مطبوعاً… | هذا ليس رمز موقع مطبوعاً… | A sentence cannot start on a bare «ليس» here |
+| layout `DESC_AR` (share/SEO text) | …فتذهب الفرق فقط حيث لم يصل ختم. | …فلا تذهب الفرق إلا حيث لم يصل ختم. | «لا… إلا» is the natural Arabic "only" |
+| Share card line | خرجنا نظيفين، {date} | مغادرة نظيفة، {date} | «خرجنا نظيفين» says *we* were clean, not the place |
+
+Checked and kept (good as written): «ثُبِّت.», the pledge «سأتركه كما وجدته.», q1, q3, `stampIt` / `stamped`, the empty states (`ledgerEmpty`, `walletEmpty`), «اختفت آثارك.», the stamp ring, «تركنا تل مرعب نظيفاً.», the front-page headline, rules, people/bag counts (fmt.ts), the plot-count grammar (٤٠٠ موقع, ٣ مناطق).
+
+### For the human Emirati reader: please decide
+
+1. **«ثُبِّت.»** (the "Set." beside the trig mark after a clean stamp). Correct, and it fits the surveyor idea, but with no subject a camper may not know what was set. Option: «ثُبِّت الختم.»
+2. **`stampIt` «اختم البطاقة نظيفة»**. Grammatical (a حال), but it may sound translated. Options: «اختم بطاقتك» or «اختم: تُرك نظيفاً».
+3. **`markCleared` «تمت الإزالة»** as a crew button. Past tense on a button; «سجّل الإزالة» is the other option.
+4. **«حصر المواقع»** for "The sweep". Is it natural, or would «سجل المواقع» be better?
+5. **Front buttons «وصلت» / «سأغادر»**. Or the nouns «وصول» / «مغادرة» to match the camper page tabs?
+6. **«الكثيب»** in the note placeholder: should it be the Emirati «الطعس»?
+7. **`routeHidden`** keeps «{h} س» inside a sentence so the number agrees for 6, 12 and 24 hours; check that it reads well.
+8. **«وجه الانزلاق»** (slip face) and **«منسوب»** (spot height): right survey words for a lay reader?
+
+
 Principle 5 asks that a fluent reader signs off every Arabic string. None of these has been signed off yet. Strings marked **v4** were taken from the approved v4 concept; the rest were written for the rebuild (16 Dec 2026).
 
 How to review: read each line on a phone at arm's length, in the screen it appears on (see the screenshot names in the report). Tick the box, or write the better wording next to it. The leaving screen (three checks and the stamp) is the Arabic-first screen; review it first.

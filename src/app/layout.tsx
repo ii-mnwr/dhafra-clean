@@ -14,7 +14,7 @@ const kufam = Kufam({ variable: "--font-kufam", subsets: ["arabic"], weight: ["7
 // Social image, favicon and app icon come from the identity (design/IDENTITY.md): opengraph-image.png,
 // twitter-image.png, icon.svg and apple-icon.png sit beside this file; manifest.ts lists the install icons.
 const DESC_EN = "A plot pass for Liwa festival camps at Tal Moreeb: scan the sign when you arrive, stamp it left as found when you leave, and crews go only where no stamp came.";
-const DESC_AR = "بطاقة موقع لمخيمات مهرجان ليوا في تل مرعب: امسح اللوحة عند وصولك، واختمها «تُرك كما وُجد» عند مغادرتك، فتذهب الفرق فقط حيث لم يصل ختم.";
+const DESC_AR = "بطاقة موقع لمخيمات مهرجان ليوا في تل مرعب: امسح اللوحة عند وصولك، واختمها «تُرك كما وُجد» عند مغادرتك، فلا تذهب الفرق إلا حيث لم يصل ختم.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://moreeb-clean.vercel.app"),

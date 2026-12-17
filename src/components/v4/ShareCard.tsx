@@ -62,7 +62,7 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
         </g>
       </g>
       <text x={X(20)} y={cardY + cardH + 30} textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 17 : 15} fontWeight="600" fill={C.goat}>
-        {ar ? `خرجنا نظيفين، ${fmtDate(out, "ar")}` : `Checked out clean · ${fmtDay(out, "en")}`}
+        {ar ? `مغادرة نظيفة، ${fmtDate(out, "ar")}` : `Checked out clean · ${fmtDay(out, "en")}`}
       </text>
       {example && (
         <text x={X(20)} y={cardY + cardH + 52} textAnchor={start} style={{ fontFamily: F }} fontSize="12" fill={C.dim}>{ar ? "مثال" : "Example"}</text>

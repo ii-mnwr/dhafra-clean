@@ -8,12 +8,28 @@ import "./globals.css";
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500", "600"] });
 const arabic = IBM_Plex_Sans_Arabic({ variable: "--font-plex-ar", subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"] });
-// Kufam (Wael Morcos, drawn for signs and wayfinding): only the two large Arabic headings on the front page.
+// Kufam (Wael Morcos, drawn for signs and wayfinding): the large Arabic headings, the lockup and the plot sign.
 const kufam = Kufam({ variable: "--font-kufam", subsets: ["arabic"], weight: ["700", "800"], preload: false });
 
+// Social image, favicon and app icon come from the identity (design/IDENTITY.md): opengraph-image.png,
+// twitter-image.png, icon.svg and apple-icon.png sit beside this file; manifest.ts lists the install icons.
+const DESC_EN = "A plot pass for Liwa festival camps at Tal Moreeb: scan the sign when you arrive, stamp it left as found when you leave, and crews go only where no stamp came.";
+const DESC_AR = "بطاقة موقع لمخيمات مهرجان ليوا في تل مرعب: امسح اللوحة عند وصولك، واختمها «تُرك كما وُجد» عند مغادرتك، فتذهب الفرق فقط حيث لم يصل ختم.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://moreeb-clean.vercel.app"),
   title: "Moreeb Clean · مريب نظيف",
-  description: "A plot pass for Liwa festival camps at Tal Moreeb: check in on arrival, get it stamped clean when you leave, and crews go where no stamp came.",
+  description: `${DESC_EN} ${DESC_AR}`,
+  applicationName: "Moreeb Clean",
+  openGraph: {
+    title: "Moreeb Clean · مريب نظيف",
+    description: DESC_EN,
+    siteName: "Moreeb Clean · مريب نظيف",
+    locale: "en_AE",
+    alternateLocale: ["ar_AE"],
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", title: "Moreeb Clean · مريب نظيف", description: DESC_EN },
 };
 
 export const viewport: Viewport = {

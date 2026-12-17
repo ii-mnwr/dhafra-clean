@@ -7,6 +7,7 @@ import { Pass, type PassView } from "@/components/v4/Pass";
 import { Picto } from "@/components/v4/Picto";
 import { Stamp } from "@/components/v4/Stamp";
 import { Dune } from "@/components/v4/Dune";
+import { SetMark } from "@/components/Brand";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, maybeLocation, send, type Checkin, type Checkout } from "@/lib/api";
 import { OUTBOX_EVENT, queue } from "@/lib/outbox";
@@ -218,6 +219,8 @@ export default function PlotPage() {
       <main className="dd">
         <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass.outAt, lang)}</span>} />
         <div className="dd-head">
+          {/* the trig is set, once, after a clean stamp; "Set." is the surveyor's small line above "Left as found" */}
+          <div className="setline"><SetMark width={64} label={fill(t.setAria, { plot })} /><p className="set-k">{t.set}</p></div>
           <p className="k">{pass.inAt ? t.leftAsFound : t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}</p>
           <h1 className="d1">{t.tracksGone}</h1>
           <p>{fill(t.tracksLine, { plot })}</p>
@@ -252,9 +255,13 @@ export default function PlotPage() {
           </div>
         </div>
         <div className="low">
-          <h1 className="d1 code-l" dir="ltr" style={{ margin: 0, textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
+          <div className="setline" style={{ justifyContent: "space-between" }}>
+            <h1 className="d1 code-l" dir="ltr" style={{ margin: 0, textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
+            {pass.clean && !early && <SetMark width={64} label={fill(t.setAria, { plot })} />}
+          </div>
+          {pass.clean && !early && <p className="set-k" style={{ marginTop: 4 }}>{t.set}</p>}
           <p className="when" style={{ margin: 0 }}>
-            {t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
+            {pass.inAt ? t.leftAsFound : t.leftClean} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
           </p>
           {norm && <p className="norm" style={{ margin: "4px 0 0" }}>{fill(t.normLine, { area })}</p>}
           {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.savedOffline}</p>}

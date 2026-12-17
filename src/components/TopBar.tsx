@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
+import { Lockup } from "@/components/Brand";
 
 // One quiet row. The lead is the moment ("Arriving · Wed 16 Dec") or a way home; the app name never leads a camper screen.
 export function TopBar({ lead, home = false }: { lead?: ReactNode; home?: boolean }) {
@@ -10,9 +11,9 @@ export function TopBar({ lead, home = false }: { lead?: ReactNode; home?: boolea
     <header className="topbar">
       <div className="tb-lead">
         {home ? (
-          <Link href="/" className="tb-home">
+          <Link href="/" className="tb-home" aria-label={t.app}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="flip"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
-            {t.app}
+            <Lockup />
           </Link>
         ) : (
           lead

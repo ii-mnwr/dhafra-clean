@@ -93,6 +93,8 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
       {row && (
         <div className={`prow${stamped ? " kept" : ""}`} data-prow>
           <div className="ptext">
+            {/* the surveyor's verb: a mark that was already there is booked "found"; the camper's stamp is "set" */}
+            {stamped && <span className="pset">{t.set}</span>}
             <b>{stamped ? (v.inAt ? t.leftAsFound : t.leftClean) : t.pledge}</b>
             {!stamped && <small>{t.pledgeHint}</small>}
           </div>

@@ -8,7 +8,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
 import { HOUR, needsCrew, resolveCheckins } from "@/lib/season";
 import { ROUTE_HOURS } from "@/lib/constants";
-import { fmtAgo, fmtBags, fmtDay, fmtNum, fmtParty, sep } from "@/lib/fmt";
+import { fmtAgo, fmtBags, fmtDay, fmtNum, fmtParty, fmtTime, sep } from "@/lib/fmt";
 import type { MapPin, MapPlot } from "@/components/CrewMap";
 
 // Crews see their own check next to each visit (GET /api/checkouts with the crew code).
@@ -226,14 +226,29 @@ export default function Crew() {
   );
 
   const openPins = pinList.filter((p) => p.status === "open");
-  const clearedPins = pinList.filter((p) => p.status === "cleared").sort((a, b) => (b.clearedAt ?? 0) - (a.clearedAt ?? 0)).slice(0, 40);
-  const PinRow = ({ p }: { p: Pin }) => (
-    <li id={`row-${p.id}`} className={`stopr${sel === p.id ? " sel" : ""}`}>
+  // Cleared pins stay in view: clearing books a line above the entry, it never removes it (field-book rule).
+  const clearedPins = pinList.filter((p) => p.status === "cleared").sort((a, b) => (b.clearedAt ?? 0) - (a.clearedAt ?? 0));
+  const PinRow = ({ p }: { p: Pin }) => {
+    const struck = p.status === "cleared";
+    return (
+    <li id={`row-${p.id}`} className={`stopr${sel === p.id ? " sel" : ""}${struck ? " struck" : ""}`}>
       <Marker pin={p} />
       <div style={{ minWidth: 0 }}>
-        <b>{t.kinds[p.kind]}{p.plot && <>{S}<span dir="ltr">{p.plot}</span></>}</b>
-        <span className="meta">{p.status === "cleared" && p.clearedAt ? `${t.cleared} ${fmtAgo(p.clearedAt, lang)}` : fill(t.pinnedWhen, { when: fmtAgo(p.t, lang) })}{p.lat == null && `${S}${t.noLoc}`}</span>
-        {p.note && <span className="note2">{p.note}</span>}
+        {/* the correction is booked above the entry; the entry gets one line through it and stays readable */}
+        {struck && <span className="booked">{p.clearedAt ? fill(t.clearedBooked, { time: `${fmtDay(p.clearedAt, lang)} ${fmtTime(p.clearedAt, lang)}` }) : t.cleared}{p.bags != null && `${S}${fmtBags(p.bags, lang)}`}</span>}
+        {struck ? (
+          <>
+            <b><s>{t.kinds[p.kind]}{p.plot && <>{S}<span dir="ltr">{p.plot}</span></>}{S}{fmtTime(p.t, lang)}</s></b>
+            <span className="meta"><s>{fill(t.pinnedWhen, { when: fmtAgo(p.t, lang) })}{p.lat == null && `${S}${t.noLoc}`}</s></span>
+            {p.note && <span className="note2"><s>{p.note}</s></span>}
+          </>
+        ) : (
+          <>
+            <b>{t.kinds[p.kind]}{p.plot && <>{S}<span dir="ltr">{p.plot}</span></>}</b>
+            <span className="meta">{fill(t.pinnedWhen, { when: fmtAgo(p.t, lang) })}{p.lat == null && `${S}${t.noLoc}`}</span>
+            {p.note && <span className="note2">{p.note}</span>}
+          </>
+        )}
       </div>
       {saved && (
         <div className="acts">
@@ -247,7 +262,8 @@ export default function Crew() {
       )}
       {saved && clearing === p.id && <BagForm label={fill(t.clearH, { plot: p.plot ?? t.kinds[p.kind] })} onDone={(n) => clearStop([], [p], n)} />}
     </li>
-  );
+    );
+  };
 
   return (
     <main className="screen wide">
@@ -298,7 +314,8 @@ export default function Crew() {
           </div>
           <div role="tabpanel" id="panel-plots" aria-labelledby="tab-plots" hidden={tab !== "plots"}>
           {tab === "plots" && !saved && <p className="dim">{t.crewSignInFirst}</p>}
-          {tab === "plots" && saved && (
+          {tab === "plots" && saved && resolved.length + coList.length === 0 && <p className="dim" style={{ marginTop: 16 }}>{t.ledgerEmpty}</p>}
+          {tab === "plots" && saved && resolved.length + coList.length > 0 && (
             <>
               <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.checkins}</h2>
               <ul className="stops">

@@ -437,26 +437,53 @@ textarea.in { resize: vertical; }
 .clr.danger { border-style: dashed; border-color: var(--ink-dim); color: var(--ink); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0; font-size: 16px; }
 
-/* ---------- plot signs ---------- */
-.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
-.sign { background: var(--crest); color: var(--goat); border: 4px solid var(--goat); padding: 24px; break-inside: avoid; }
-.signs.white .sign { background: #fff; }
-.sign .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; font-weight: 600; font-family: var(--f); }
-.sign .top [lang="ar"] { font-size: 20px; line-height: 1; }
-.sign .scode { font-size: 96px; margin-top: 4px; white-space: nowrap; }
-.sign .qr { margin: 20px 0; background: var(--card); }
+/* ---------- plot signs: the survey sheet's one-ink sign (design/IDENTITY.md, "Pieces") ----------
+   A6 (105 x 148 mm), black on crest stock. Sizes follow the sign's own width (cqi), so the screen preview and
+   the print are the same drawing; functional text never drops under 12 px (Arabic 16 px). */
+.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 400px)); gap: 24px; }
+.sign { --stock: var(--crest); container-type: inline-size; aspect-ratio: 105 / 148; background: var(--stock); color: var(--goat);
+  display: grid; grid-template-rows: auto auto 1fr auto auto; overflow: hidden; break-inside: avoid; outline: 1px solid rgba(27, 23, 20, 0.2); }
+.signs.white .sign { --stock: #fff; }
+.sign [lang="ar"] { letter-spacing: 0; }
+.sg-collar { background: var(--goat); color: var(--crest); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 3cqi 4cqi; }
+.signs.white .sg-collar { color: #fff; }
+.sg-name { display: inline-flex; align-items: center; gap: 2.4cqi; white-space: nowrap; flex: none; font: 800 max(16px, 5cqi)/1 var(--k); }
+.sg-data { font: 600 max(12px, 2.9cqi)/1.4 var(--m); letter-spacing: 0.04em; text-align: end; }
+.sg-data [lang="ar"] { font: 600 max(16px, 3.4cqi)/1 var(--a); }
+.sg-code { font-family: var(--f); font-weight: 850; font-stretch: 62%; font-size: 34cqi; line-height: 0.84; letter-spacing: -0.02em; white-space: nowrap; padding: 4cqi 4cqi 0; }
+.sg-mid { padding: 2.4cqi 4cqi 0; display: grid; align-content: start; }
+.sg-area { font: 600 max(12px, 2.9cqi)/1.4 var(--m); letter-spacing: 0.05em; }
+.sg-area [lang="ar"] { font: 600 max(16px, 3.6cqi)/1 var(--a); }
+.sg-promise { margin: 3cqi 0 0; font-family: var(--f); font-weight: 800; font-stretch: 72%; font-size: max(16px, 6cqi); line-height: 1.05; }
+.sg-promise.ar { margin: 0.6cqi 0 0; font: 800 max(16px, 6cqi)/1.5 var(--k); text-align: right; }
+.sg-foot { display: grid; grid-template-columns: 36cqi 1fr; gap: 4cqi; padding: 0 4cqi; align-items: end; }
+.sign .qr { width: 36cqi !important; height: 36cqi !important; background: var(--card); }
 .sign .qr svg { display: block; width: 100%; height: 100%; }
-.sign .l1 { font-size: 16px; line-height: 1.5; font-weight: 600; font-family: var(--f); }
-.sign .l2 { font-size: 18px; margin-top: 12px; font-weight: 600; font-family: var(--a); line-height: 1.7; }
-.sign .url { margin-top: 12px; font-family: var(--m); font-size: 12px; }
+.sg-scan { display: grid; gap: 1.6cqi; justify-items: start; }
+.sg-scan b { font-family: var(--f); font-weight: 850; font-stretch: 72%; font-size: max(14px, 4.8cqi); line-height: 1.05; }
+.sg-scan [lang="ar"] { font: 600 max(16px, 3.8cqi)/1.6 var(--a); justify-self: stretch; text-align: right; }
+.sg-scan .mark { width: 15cqi; height: auto; margin-top: 1.6cqi; --mark-dot: var(--stock); }
+.sg-url { font: 400 max(12px, 2.6cqi)/1 var(--m); padding: 2.4cqi 4cqi 3.4cqi; overflow-wrap: anywhere; }
+/* the back: the map key */
+.sg-key { list-style: none; margin: 0; padding: 3cqi 4cqi 0; display: grid; align-content: start; }
+.sg-key li { display: grid; grid-template-columns: 10cqi 1fr auto; gap: 3cqi; align-items: center; padding: 1.4cqi 0; border-bottom: 1px solid rgba(27, 23, 20, 0.35); }
+.sg-key svg { width: 10cqi; height: 10cqi; }
+.sg-key b { font-family: var(--f); font-weight: 750; font-stretch: 80%; font-size: max(13px, 4.2cqi); line-height: 1.1; }
+.sg-key [lang="ar"] { font: 600 max(16px, 4.2cqi)/1.3 var(--a); }
+.sg-drawn { padding: 3cqi 4cqi 4cqi; align-self: end; grid-row: 5; }
+.sg-drawn p { margin: 0; font: 400 max(12px, 2.8cqi)/1.45 var(--m); }
+.sg-drawn p[lang="ar"] { font: 400 max(16px, 3.4cqi)/1.6 var(--a); text-align: right; margin-top: 1cqi; }
+.print-only { display: none !important; }
 @media print {
-  @page { size: A6; margin: 6mm; }
+  /* A6 written out: Chromium does not read the A6 keyword and would fall back to Letter */
+  @page { size: 105mm 148mm; margin: 6mm; }
   html, body { background: #fff !important; }
   .no-print { display: none !important; }
-  .screen { max-width: none; padding: 0; }
+  .screen { max-width: none; padding: 0; margin: 0; }
   .signs { display: block; }
-  .sign { break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 100%; padding: 16px; }
-  .sign .scode { font-size: 80px; }
+  .sign { width: 93mm; height: 136mm; aspect-ratio: auto; outline: 0; break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sign.print-only { display: grid !important; }
+  .signs > .sign:last-child { break-after: auto; page-break-after: auto; }
 }
 
 .night-img { filter: brightness(0.3) saturate(0.4) contrast(1.15); }
@@ -479,8 +506,7 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 @container (max-width: 640px) { .lm-strip .hs { display: none; } }
 
 .lm-nav .w { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 8px; }
-.lm-nav .brand { font: 600 15px/1 var(--f); }
-.lm-nav .brand [lang="ar"] { font: 600 16px/1 var(--a); }
+.lm-nav .brand { display: inline-flex; align-items: center; min-height: 44px; }
 .lm-nav nav { display: flex; align-items: center; }
 .lm-nav nav a { font: 600 15px/1 var(--f); padding: 0 12px; min-height: 44px; min-width: 44px; justify-content: center; display: inline-flex; align-items: center; text-decoration: none; }
 .lm[lang="ar"] .lm-nav nav a { font: 600 16px/1 var(--a); }
@@ -610,9 +636,6 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 @keyframes lm-wipe { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes lm-find { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: none; } }
 
-@media (max-width: 1100px) {
-  .sign .scode { font-size: 72px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .tilt-card { transform: none !important; }
@@ -633,3 +656,60 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 /* When the map cannot draw, its box shrinks to one line instead of a tall black block. */
 .mapbox:has(.mapfail) { height: 88px !important; min-height: 0 !important; }
 .bagsday { font-family: var(--m); font-size: 16px; margin-inline-start: auto; }
+
+/* ---------- the lockup (design/IDENTITY.md, "Lockups"): «مريب نظيف | MOREEB CLEAN», Arabic leading ---------- */
+:root[data-theme="night"] { --mark-dot: var(--sky); }
+.lm { --mark-dot: var(--sabkha); }
+.lockup { display: inline-flex; align-items: center; gap: calc(var(--lk, 28px) * 0.36); white-space: nowrap; }
+.lockup .lk-ar { font: 800 17px/1 var(--k); padding-bottom: 2px; }
+.lockup .lk-rule { width: 1px; height: 18px; background: currentColor; opacity: 0.55; }
+.lockup .lk-en { font-family: var(--f); font-weight: 850; font-stretch: 66%; font-size: 19px; line-height: 1; letter-spacing: 0.01em; }
+/* the front page on a phone: the full lockup, set one step tighter so it shares the row with the language button */
+@container (max-width: 480px) {
+  .lm-nav .lockup { gap: 7px; }
+  .lm-nav .lockup .lk-ar { font-size: 16px; }
+  .lm-nav .lockup .lk-en { font-size: 16px; }
+  .lm-nav .lockup .lk-rule { height: 16px; }
+  .lm-nav .lockup .mark { width: 24px; height: auto; }
+}
+/* a phone camper screen keeps one row: under 400 px the lockup keeps the mark and the screen's own script */
+@media (max-width: 400px) {
+  .topbar .lockup .lk-rule, :root[lang="ar"] .topbar .lockup .lk-en, :root:not([lang="ar"]) .topbar .lockup .lk-ar { display: none; }
+}
+
+/* ---------- the trig being set (Brand.tsx SetMark; docs/ideas.md, section c), once, on the Done screen ----------
+   0–220 ms    the flanks draw from the base corners; the 42° slip face is shorter and lands first (140 ms)
+   220–300 ms  the triangle fills (opacity only)
+   300–440 ms  the dot is set: in 3 px above the incentre, settling down with no overshoot
+   440–560 ms  the datum bar grows from the centre under the base; then everything is still */
+.setmark { display: block; overflow: visible; color: var(--ink); flex: none; }
+.setmark .sm-fill { fill: currentColor; opacity: 0; animation: sm-fill 80ms linear 220ms both; }
+.setmark .sm-wind, .setmark .sm-slip { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: butt; }
+.setmark .sm-slip { animation: sm-draw 140ms cubic-bezier(0.2, 0, 0, 1) both; }
+.setmark .sm-wind { animation: sm-draw 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+.setmark .sm-dot { fill: var(--mark-dot, var(--sabkha)); animation: sm-dot 140ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both; }
+.setmark .sm-datum { stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: sm-datum 120ms cubic-bezier(0.2, 0, 0, 1) 440ms both; }
+@keyframes sm-draw { to { stroke-dashoffset: 0; } }
+@keyframes sm-fill { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sm-dot { from { opacity: 0; transform: translateY(-3.75px); } to { opacity: 1; transform: none; } }
+@keyframes sm-datum { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  /* the finished mark at once; only the dot fades in, 150 ms */
+  .setmark .sm-fill, .setmark .sm-datum { animation: none !important; opacity: 1; transform: none; }
+  .setmark .sm-wind, .setmark .sm-slip { animation: none !important; stroke-dashoffset: 0 !important; }
+  .setmark .sm-dot { animation: fadein 150ms ease both !important; animation-duration: 150ms !important; transform: none; }
+}
+.setline { display: flex; align-items: flex-end; gap: 16px; }
+.set-k { font: 600 14px/1.2 var(--m); letter-spacing: 0.04em; margin: 0; }
+[lang="ar"] .set-k { font: 700 16px/1.4 var(--a); letter-spacing: 0; }
+.dd-head .setline { margin-bottom: 12px; }
+.dd-head .setline .set-k { padding-bottom: 6px; }
+/* "Set." on the stamped pass, the surveyor's small line above "Left as found" */
+.ptext .pset { display: block; font: 600 13px/1.2 var(--m); letter-spacing: 0.04em; color: var(--goat-dim); margin-bottom: 4px; }
+.pass[lang="ar"] .ptext .pset { font: 700 16px/1.4 var(--a); letter-spacing: 0; }
+
+/* ---------- crew: a cleared pin is struck once and stays readable (field-book rule: never erase) ---------- */
+.stopr.struck .booked { display: block; font: 600 13px/1.3 var(--m); letter-spacing: 0.02em; color: var(--ink); margin-bottom: 4px; }
+[lang="ar"] .stopr.struck .booked { font: 600 16px/1.5 var(--a); }
+.stopr.struck s { text-decoration-thickness: 1.5px; text-decoration-color: var(--ink); }
+.stopr.struck .pinm.ok { background: transparent; color: var(--ink-dim); outline: 2px solid var(--ink-dim); outline-offset: -2px; }

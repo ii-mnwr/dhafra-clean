@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Picto } from "@/components/v4/Picto";
+import { Lockup } from "@/components/Brand";
 import { DICTS, fill, useI18n } from "@/lib/i18n";
 import { BOTH, CREST_M, FESTIVAL, LANDING, SUNSET_MIN } from "@/lib/landing";
 import { usePoll, type Stats } from "@/lib/api";
@@ -123,7 +124,7 @@ export default function Landing() {
 
       <header className="lm-nav">
         <div className="w">
-          <span className="brand"><span lang="en">{BOTH.brand.en}</span> · <span lang="ar">{BOTH.brand.ar}</span></span>
+          <span className="brand" role="img" aria-label={`${BOTH.brand.ar} · ${BOTH.brand.en}`}><Lockup /></span>
           <nav aria-label={BOTH.brand[lang]}>
             <Link href="/pass">{L.nav.passes}</Link>
             <Link href="/pin">{L.nav.pin}</Link>

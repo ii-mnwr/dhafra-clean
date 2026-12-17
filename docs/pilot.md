@@ -4,7 +4,7 @@
 
 ## The pilot
 - **Where:** one Tal Moreeb camping zone of about 50 pitches during the Liwa International Festival, which runs until 2 January 2027.
-- **Who runs it:** the festival's waste operator (Tadweer, the festival's strategic partner, already walks the camps to promote waste disposal), with the festival organiser putting the plot QR on each pitch sign or booking confirmation. Moreeb Clean asks for no new staff. It gives the crews already there a list of where to go.
+- **Who runs it:** the festival's waste operator (at the last edition this was Tadweer, the festival's strategic partner, whose team walked the camps to promote waste disposal), with the festival organiser putting the plot QR on each pitch sign or booking confirmation. Moreeb Clean asks for no new staff. It gives the crews already there a list of where to go.
 - **Who it is for:** the families camping on those pitches, and the crew that cleans the zone each morning.
 
 ## What it needs

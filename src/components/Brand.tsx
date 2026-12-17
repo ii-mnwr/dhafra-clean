@@ -15,12 +15,12 @@ export function Mark({ width = 28, reverse = false, title }: { width?: number; r
   );
 }
 
-// «مريب نظيف | MOREEB CLEAN»: Arabic leads at the height of the English capitals, a hairline between.
+// «تل مرعب نظيف | MOREEB CLEAN»: Arabic leads at the height of the English capitals, a hairline between.
 export function Lockup({ size = 28 }: { size?: number }) {
   return (
     <span className="lockup" dir="ltr" style={{ ["--lk" as string]: `${size}px` }}>
       <Mark width={size} />
-      <span className="lk-ar" lang="ar" dir="rtl">مريب نظيف</span>
+      <span className="lk-ar" lang="ar" dir="rtl">تل مرعب نظيف</span>
       <i className="lk-rule" aria-hidden="true" />
       <span className="lk-en" lang="en">MOREEB CLEAN</span>
     </span>

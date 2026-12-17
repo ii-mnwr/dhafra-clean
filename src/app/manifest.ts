@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 // Installed on a phone, the app opens on sabkha with the crest-stock icon (design/IDENTITY.md).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Moreeb Clean · مريب نظيف",
+    name: "Moreeb Clean · تل مرعب نظيف",
     short_name: "Moreeb Clean",
     description: "A plot pass for Liwa festival camps at Tal Moreeb. Scan on arrival, stamp it left as found when you leave.",
     start_url: "/",

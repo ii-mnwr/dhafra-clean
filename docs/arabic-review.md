@@ -324,3 +324,4 @@ The front page no longer shows which plots are occupied (privacy): the register 
 - [ ] Section fact `أشد ميل`: نحو ٤٢° في بياناتنا بخلايا ٣٠ م، ووجه الانزلاق نفسه أشد
 - [ ] `repeatStamp` (src/lib/i18n.tsx, Done screen when the visit was already stamped): خُتمت هذه الزيارة من قبل الساعة {time}. الختم الأول هو الذي يُحتسب.
 - [ ] Done screen after an early stamp now leads with `stampedEarly` (خُتم مبكراً جداً.) then the day and time, above `tooSoon`; confirm the line reads well as a sentence.
+| brand (changed 18 Dec, owner decision) | تل مرعب نظيف | replaces مريب نظيف everywhere (مريب reads "suspicious"); place spelled تل مرعب throughout |

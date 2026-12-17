@@ -12,7 +12,7 @@ export const CREST_M = 224;
 export const BOTH = {
   place: { en: "TAL MOREEB", ar: "تل مرعب" },
   coords: "22.981 N · 53.787 E",
-  brand: { en: "Moreeb Clean", ar: "مريب نظيف" },
+  brand: { en: "Moreeb Clean", ar: "تل مرعب نظيف" },
   arLead: "اترك موقعك في تل مرعب كما وجدته.",
   enLead: "Leave your plot at Tal Moreeb as you found it.",
   codeLabel: { en: "PLOT CODE · ON YOUR SIGN", ar: "رمز الموقع" },

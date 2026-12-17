@@ -16,7 +16,7 @@ export function Stamp({ lang, plot, season, size = 200, fonts = CSS_FONTS, seed 
   // Like a real rubber stamp: the top line follows the outer curve, the bottom line runs upright,
   // left to right, along the inside of the lower curve.
   const yr = ar ? fmtNum(season, "ar").replace(/٬/g, "") : String(season);
-  const top = ar ? "غادر نظيفاً · تل مريب" : "LEFT CLEAN · TAL MOREEB";
+  const top = ar ? "غادر نظيفاً · تل مرعب" : "LEFT CLEAN · TAL MOREEB";
   const bottom = ar ? `ليوا ${yr}` : `LIWA ${season}`;
   const face = (
     <>

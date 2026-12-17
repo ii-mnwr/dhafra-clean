@@ -9,7 +9,7 @@ Moreeb Clean is drawn the way a surveyor draws a place: from measurements, in on
 - **Clear space** 2d. **Minimum** 12 px / 4 mm (solid). Never symmetric, rounded, shaded, outlined or tinted.
 
 ## Lockups
-Arabic leads, at the same height as the English capitals, with a hairline between: «مريب نظيف | MOREEB CLEAN». Stacked: mark, Arabic, English, then the survey line `TAL MOREEB · 22.981 N 53.787 E · CREST 224 M`. The favicon and app icon carry no letters.
+Arabic leads, at the same height as the English capitals, with a hairline between: «تل مرعب نظيف | MOREEB CLEAN». Stacked: mark, Arabic, English, then the survey line `TAL MOREEB · 22.981 N 53.787 E · CREST 224 M`. The favicon and app icon carry no letters.
 
 ## The collar
 A goat-black band across the top of every printed or shared piece, like the band on US park brochures and the margin text on a survey sheet. It carries names reversed out and real data only: place, coordinates, data source, contour interval, season, night of the festival.

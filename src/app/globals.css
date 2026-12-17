@@ -661,7 +661,7 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 .mapbox:has(.mapfail) { height: 88px !important; min-height: 0 !important; }
 .bagsday { font-family: var(--m); font-size: 16px; margin-inline-start: auto; }
 
-/* ---------- the lockup (design/IDENTITY.md, "Lockups"): «مريب نظيف | MOREEB CLEAN», Arabic leading ---------- */
+/* ---------- the lockup (design/IDENTITY.md, "Lockups"): «تل مرعب نظيف | MOREEB CLEAN», Arabic leading ---------- */
 :root[data-theme="night"] { --mark-dot: var(--sky); }
 .lm { --mark-dot: var(--sabkha); }
 .lockup { display: inline-flex; align-items: center; gap: calc(var(--lk, 28px) * 0.36); white-space: nowrap; }
@@ -679,6 +679,7 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 /* a phone camper screen keeps one row: under 400 px the lockup keeps the mark and the screen's own script */
 @media (max-width: 400px) {
   .topbar .lockup .lk-rule, :root[lang="ar"] .topbar .lockup .lk-en, :root:not([lang="ar"]) .topbar .lockup .lk-ar { display: none; }
+  .lm-nav .lockup .lk-rule, .lm-nav .lockup .lk-en { display: none; } /* the front page keeps Arabic leading: mark + «تل مرعب نظيف» */
 }
 
 /* ---------- the trig being set (Brand.tsx SetMark; docs/ideas.md, section c), once, on the Done screen ----------

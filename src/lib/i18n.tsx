@@ -230,7 +230,7 @@ const en = {
 export type Dict = typeof en;
 
 const ar: Dict = {
-  app: "مريب نظيف",
+  app: "تل مرعب نظيف",
   lang: "English",
   night: "ليل",
   day: "نهار",
@@ -422,7 +422,7 @@ const ar: Dict = {
   clearCheck: "تراجع عن التحقق",
   cancel: "إلغاء",
   set: "ثُبِّت.",
-  setAria: "علامة مريب مثبّتة على الموقع {plot}",
+  setAria: "علامة تل مرعب مثبّتة على الموقع {plot}",
   ledgerEmpty: "لا قراءات بعد. أول ختم في الموسم يفتح هذا السجل.",
   clearedBooked: "أُزيلت {time}",
   signPromise: "اترك المكان كما وجدته.",

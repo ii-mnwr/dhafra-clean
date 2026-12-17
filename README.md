@@ -1,4 +1,4 @@
-# Moreeb Clean · مريب نظيف
+# Moreeb Clean · تل مرعب نظيف
 
 **Tatweer Hackathon Edition 2 · Track 1: Environment · Al Dhafra**
 
@@ -22,7 +22,7 @@ Every winter, hundreds of thousands of people camp around Tal Moreeb for the Liw
 The "What we measure" section of the public page is live from the database: the share of used plots stamped clean this season (check-in gives the real total), plots checked in and never stamped, and the median time from a litter pin to "cleared". With no data yet it shows an empty state, never sample numbers. Design: `design/PHILOSOPHY.md`, `design/TOKENS.md`, `design/REFERENCE_LOCK.md`.
 
 ## Design and identity
-The identity is "the survey sheet": the Moreeb trig mark (drawn from the dune's measured slopes), the lockup «مريب نظيف | MOREEB CLEAN», the collar, six material colours and a set of survey map symbols. Rules: [design/IDENTITY.md](design/IDENTITY.md). Board (open in a browser from the repo): [design/identity.html](design/identity.html). Brand files: [public/brand/](public/brand/). Research: [docs/research-identity.md](docs/research-identity.md), additions and microcopy: [docs/ideas.md](docs/ideas.md).
+The identity is "the survey sheet": the Moreeb trig mark (drawn from the dune's measured slopes), the lockup «تل مرعب نظيف | MOREEB CLEAN», the collar, six material colours and a set of survey map symbols. Rules: [design/IDENTITY.md](design/IDENTITY.md). Board (open in a browser from the repo): [design/identity.html](design/identity.html). Brand files: [public/brand/](public/brand/). Research: [docs/research-identity.md](docs/research-identity.md), additions and microcopy: [docs/ideas.md](docs/ideas.md).
 
 ## Pilot plan
 One Tal Moreeb zone of about 50 pitches during this festival, run by the crews already there, with targets for the clean rate and crew-confirmed stamps: [docs/pilot.md](docs/pilot.md).

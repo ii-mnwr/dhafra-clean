@@ -5,12 +5,12 @@
 export type Area = { prefix: string; from: number; to: number; en: string; ar: string };
 
 export const AREAS: Area[] = [
-  { prefix: "TM", from: 0, to: 99, en: "Moreeb North", ar: "شمال مريب" },
+  { prefix: "TM", from: 0, to: 99, en: "Moreeb North", ar: "شمال مرعب" },
   { prefix: "TM", from: 100, to: 199, en: "Hill Camp", ar: "مخيم التل" },
   { prefix: "TM", from: 200, to: 399, en: "Festival Road", ar: "طريق المهرجان" },
 ];
 
-export const FALLBACK_AREA = { en: "Tal Moreeb", ar: "تل مريب" };
+export const FALLBACK_AREA = { en: "Tal Moreeb", ar: "تل مرعب" };
 
 export function areaOf(plot: string): Area | null {
   const m = /^([A-Z]+)-?(\d+)$/.exec(plot);

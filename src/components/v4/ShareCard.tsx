@@ -26,14 +26,14 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
   const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(sep(lang));
   const out = v.outAt ?? Date.now();
   return (
-    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 533.333" width="300" height="533" role="img" aria-label={ar ? `تركنا مريب نظيفاً، ${v.plot}` : `We left Moreeb clean, ${v.plot}`}>
+    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 533.333" width="300" height="533" role="img" aria-label={ar ? `تركنا تل مرعب نظيفاً، ${v.plot}` : `We left Moreeb clean, ${v.plot}`}>
       <rect width="300" height="533.333" fill={C.crest} />
       <SaduBand w={300} h={32} />
       <text x={X(20)} y={60} textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 14 : 12} fill={C.goat}>
-        {ar ? `ليوا ${yr(v.season)}، تل مريب` : `Liwa ${v.season} · Tal Moreeb`}
+        {ar ? `ليوا ${yr(v.season)}، تل مرعب` : `Liwa ${v.season} · Tal Moreeb`}
       </text>
       {ar ? (
-        <text x={X(20)} y={116} textAnchor={start} style={{ fontFamily: F }} fontWeight="700" fontSize="36" fill={C.goat}>تركنا مريب نظيفاً.</text>
+        <text x={X(20)} y={116} textAnchor={start} style={{ fontFamily: F }} fontWeight="700" fontSize="36" fill={C.goat}>تركنا تل مرعب نظيفاً.</text>
       ) : (
         <text style={{ fontFamily: F, fontStretch: "68%" }} fontWeight="850" fontSize="46" fill={C.goat} letterSpacing="-0.7">
           <tspan x={20} y={110}>We left Moreeb</tspan>
@@ -67,7 +67,7 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
       {example && (
         <text x={X(20)} y={cardY + cardH + 52} textAnchor={start} style={{ fontFamily: F }} fontSize="12" fill={C.dim}>{ar ? "مثال" : "Example"}</text>
       )}
-      <text x={X(20)} y="496" textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 13 : 12} fill={C.goat}>{ar ? "تل مريب، ليوا" : "Tal Moreeb, Liwa"}</text>
+      <text x={X(20)} y="496" textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 13 : 12} fill={C.goat}>{ar ? "تل مرعب، ليوا" : "Tal Moreeb, Liwa"}</text>
       <text x={X(280)} y="496" textAnchor={end} direction="ltr" style={{ fontFamily: "var(--m)" }} fontSize="11" fill={C.goat}>{SHARE_URL}</text>
       <g transform="translate(0 509.333)"><SaduBand w={300} h={24} /></g>
     </svg>

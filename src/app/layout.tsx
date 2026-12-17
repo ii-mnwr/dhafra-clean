@@ -18,18 +18,18 @@ const DESC_AR = "بطاقة موقع لمخيمات مهرجان ليوا في �
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://moreeb-clean.vercel.app"),
-  title: "Moreeb Clean · مريب نظيف",
+  title: "Moreeb Clean · تل مرعب نظيف",
   description: `${DESC_EN} ${DESC_AR}`,
   applicationName: "Moreeb Clean",
   openGraph: {
-    title: "Moreeb Clean · مريب نظيف",
+    title: "Moreeb Clean · تل مرعب نظيف",
     description: DESC_EN,
-    siteName: "Moreeb Clean · مريب نظيف",
+    siteName: "Moreeb Clean · تل مرعب نظيف",
     locale: "en_AE",
     alternateLocale: ["ar_AE"],
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "Moreeb Clean · مريب نظيف", description: DESC_EN },
+  twitter: { card: "summary_large_image", title: "Moreeb Clean · تل مرعب نظيف", description: DESC_EN },
 };
 
 export const viewport: Viewport = {

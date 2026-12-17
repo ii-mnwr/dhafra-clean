@@ -136,3 +136,18 @@ export function publicRoute(checkins: Checkin[], checkouts: Checkout[], now = Da
     .sort((a, b) => a.t - b.t)
     .slice(0, 4);
 }
+
+// The public sweep: for each plot used this season, where its latest visit stands. "ok" when that visit counted
+// clean (a crew found it clean, or the camp's own counted stamp); "open" when the camp checked in and has not
+// (yet) left it as found. Stamps with no check-in are not visits and mark nothing. Plot codes only: no times,
+// no places, no head counts.
+export type PlotMark = "open" | "ok";
+export function plotMarks(checkins: Checkin[], checkouts: Checkout[], checks: Check[] = [], now = Date.now()) {
+  const season = seasonOf(now);
+  const rows = visitRows(checkins.filter((c) => seasonOf(c.t) === season), checkouts.filter((c) => seasonOf(c.t) === season), checks)
+    .filter((r) => !r.loose)
+    .sort((a, b) => a.t - b.t);
+  const out: Record<string, PlotMark> = {};
+  for (const r of rows) out[r.plot] = r.clean ? "ok" : "open";
+  return out;
+}

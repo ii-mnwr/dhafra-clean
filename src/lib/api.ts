@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Checkin, Checkout, Pin } from "./store";
-import type { Ledger } from "./season";
+import type { Ledger, PlotMark } from "./season";
 
 export type Stats = {
   plots: number;
@@ -12,6 +12,7 @@ export type Stats = {
   pinsCleared: number;
   ledger: Ledger;
   route: { plot: string; t: number }[]; // the morning route as plot codes only (public)
+  marks: Record<string, PlotMark>; // this season's sweep: each used plot, "open" or "ok" (public)
   store: string;
 };
 

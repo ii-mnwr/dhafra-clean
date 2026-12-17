@@ -1,7 +1,8 @@
 import { listCheckins, listCheckouts, listChecks, listPins, storeKind } from "@/lib/store";
-import { ledger, publicRoute } from "@/lib/season";
+import { ledger, plotMarks, publicRoute } from "@/lib/season";
 
-// Public: counts only, plus the plot codes on the morning route. No places of people, no head counts.
+// Public: counts only, the plot codes on the morning route, and each used plot's mark for the sweep on the front
+// page ("open" or "ok"). No places of people, no head counts, no times.
 export async function GET() {
   const [pins, cos, ins, checks] = await Promise.all([listPins(), listCheckouts(), listCheckins(), listChecks()]);
   const latest = new Map<string, boolean>();
@@ -16,6 +17,7 @@ export async function GET() {
       pinsCleared: pins.filter((p) => p.status === "cleared").length,
       ledger: ledger(ins, cos, pins, checks),
       route: publicRoute(ins, cos),
+      marks: plotMarks(ins, cos, checks),
       store: storeKind,
     },
     { headers: { "cache-control": "no-store" } },

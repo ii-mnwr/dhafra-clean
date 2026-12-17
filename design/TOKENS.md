@@ -18,6 +18,7 @@ computed from the hex values (16 Dec 2026).
 | `--sky-2` | #151A1F | The band of sky just above the horizon | Reserved for raised night surfaces | — |
 | `--sand` | #EADBC0 | Moreeb sand by moonlight | Text on night; the ground under the success stamp by day | On sky 14.2:1 |
 | `--sand-dim` | #A9A08C | Sand in shadow | Quiet text on night | On sky 7.5:1 |
+| `--sabkha` | #F1EEE7 | Liwa salt flat (sabkha): the pale crusted ground between the Moreeb dunes | The front page's ground only (the survey sheet); other pages keep their grounds | Goat on sabkha 15.4:1 · goat-dim 8.3:1 · ghaf 8.5:1 · crest squares carry a goat border (crest alone is 1.8:1, never text) |
 | `--card` | #FBF7EE | Print-shop card stock | The plot pass, the colophon, QR quiet zone | Goat on card 16.7:1 |
 | `--goat` | #1B1714 | Goat-hair black of sadu weaving | Ink on light, day buttons | — |
 | `--goat-dim` | #4D4337 | Worn goat hair | Quiet text on light | On crest 4.5:1 · on card 9.0:1 · on sand 7.1:1 |
@@ -44,6 +45,7 @@ The pass is card stock in both themes. The crew map is always the night map (dim
 | Archivo (variable, width 62–125) | Plot codes and display at 66–70% width, weight 850; UI text at normal width |
 | IBM Plex Mono | The pass: header, dates, season labels |
 | IBM Plex Sans Arabic | All Arabic. One optical step larger (16 → 20, 20 → 24), line height 1.7, never letter-spaced |
+| Kufam (700, 800) | The two large Arabic headings on the front page only: the lead «اترك موقعك في تل مرعب كما وجدته.» and «المسح». Drawn by Wael Morcos for signs and wayfinding. `--k` |
 
 Functional text is never below 12 px; Arabic functional text never below 16 px.
 
@@ -107,3 +109,12 @@ No motion loops. Nothing over about 600 ms except the stamp sequence: the strike
 The success stamp never sits on imagery. It sits on a drawn dune: real contour lines (Terrarium/SRTM, 5 m
 interval, heavier every 25 m; the hill-climb face of Tal Moreeb from its crest down to the grandstands) on `--sand` by day (ghaf ink 7.3:1) or `--sky` by night (ghaf-moon 10.5:1).
 Contour strokes are ink at 12% (index 22%), so the stamp stays the strongest mark on the screen.
+
+## Front page: the survey sheet (17 Dec 2026)
+
+The public front page (`src/app/page.tsx`) is a survey sheet of Tal Moreeb on `--sabkha`, the same in day and night themes.
+
+- **Hero:** `public/terrain/tanaka.svg`, the dune drawn from SRTM elevation (Terrarium tiles) as illuminated contours (Tanaka's method, light from the north-west): goat-hair ink in seven strengths (21–87%), heavier and darker where the slope turns from the light. The crest (pixel 710.6, 718.0) sits at 58% / 46% of the band (50% / 54% on a phone), marked by a 12 px crest square with a goat border.
+- **Section:** north-south through the crest from `src/lib/profile.ts`: crest fill at 35%, a 2 px goat line; labels stay 12 px (Arabic 16 px) at every width.
+- **The sweep:** one square per plot on the register (`AREAS`), from `/api/stats` `marks`. Empty: a 35% goat outline. `--sig-open` with a goat border: checked in, not yet left as found. `--sig-clean-l`: left as found (a crew found it clean, or the camp's own counted stamp). The typed plot gets a 3 px goat outline.
+- **Motion:** sheet fades in (700 ms); the Arabic lead, then the English, rise 12 px (500 ms, +120 / +200 ms); the crest square pops (300 ms at 500 ms), its label fades after. The section is wiped on once when 40% in view (a sabkha cover scales off, 600 ms `cubic-bezier(.65,0,.35,1)`). The typed plot's outline lands from scale 2.2 (260 ms ease-out). Reduced motion: everything shown at once, the outline without travel.

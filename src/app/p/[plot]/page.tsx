@@ -60,7 +60,9 @@ export default function PlotPage() {
   // What this phone already holds for the plot: an open pass means the camp is leaving.
   const stored = mounted && plot ? openPassFor(plot) : null;
   const pass = passState === undefined ? stored : passState;
-  const mode: Mode = modeState ?? (!mounted ? "loading" : stored ? "leave" : "arrive");
+  // "I'm leaving" on the front page opens /p/<code>?leave=1: straight to the leaving screen even without a pass.
+  const wantLeave = mounted && new URLSearchParams(window.location.search).get("leave") === "1";
+  const mode: Mode = modeState ?? (!mounted ? "loading" : stored || wantLeave ? "leave" : "arrive");
   const past = useMemo(() => (mounted && plot ? cleanSeasons(plot) : []), [mounted, plot]);
   const [people, setPeople] = useState(4);
   const [busy, setBusy] = useState(false);

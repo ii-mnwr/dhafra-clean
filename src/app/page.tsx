@@ -239,55 +239,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* 4 · share */}
-      <section className="sec c">
-        <div className="sharerow">
-          <div>
-            <h2 className="d2 reveal">{L.shareH}</h2>
-            <p className="lede">{L.shareLede}</p>
-          </div>
-          {now > 0 && <ShareCard v={shareView("en")} lang="en" />}
-          {now > 0 && <ShareCard v={shareView("ar")} lang="ar" />}
-        </div>
-      </section>
-
-      {/* 5 · the crews' morning */}
-      <section className="sec n" style={{ paddingBottom: 0 }}>
-        <div className="two half">
-          <h2 className="d2 reveal">{L.crewH}</h2>
-          <div>
-            <p className="lede" style={{ margin: 0 }}>{L.crewLede}</p>
-            <div className="pictos">
-              {PIN_KINDS.map((k) => (
-                <div key={k}><span><Picto kind={k} size={32} /></span>{L.pictos[k as keyof typeof L.pictos]}</div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="crewband reveal r2">
-          <CrewPreview stops={stops} credit={L.credit} />
-          <div className="crewlist">
-            <div style={{ fontSize: 16, color: "var(--sand-dim)" }}>{L.routeNow}</div>
-            {stops.length === 0 ? (
-              <p style={{ fontSize: 20, marginTop: 16 }}>{L.routeEmpty}</p>
-            ) : (
-              <ol className="stops" style={{ marginTop: 8 }}>
-                {stops.slice(0, 4).map((s, i) => (
-                  <li key={s.id} className="stopr" style={{ gridTemplateColumns: "28px minmax(0,1fr)" }}>
-                    {s.kind ? <span className="pinm"><Picto kind={s.kind} size={16} /></span> : <i className="mk" style={{ margin: "0 8px" }} />}
-                    <div>
-                      {fill(L.stop, { n: fmtNum(i + 1, lang) })}{sep(lang)}<span dir="ltr">{s.plot ?? (s.kind ? DICTS[lang].kinds[s.kind] : "")}</span>
-                      <span className="meta">{s.kind ? fill(L.pinned, { when: fmtAgo(s.t, lang) }) : fill(L.inNoStamp, { when: fmtDay(s.t, lang) })}</span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <Link className="btn" href="/crew" style={{ marginTop: 24 }}>{L.openCrew}</Link>
-          </div>
-        </div>
-      </section>
-
       {/* 6 · the ledger: real numbers only */}
       <section className="sec c">
         <h2 className="d2 reveal">{L.measureH}</h2>
@@ -347,6 +298,55 @@ export default function Landing() {
             <p style={{ fontSize: 18, margin: "16px 0 0", maxWidth: 640 }}>{loaded && L.emptyP}</p>
           </div>
         )}
+      </section>
+
+      {/* 5 · the crews' morning */}
+      <section className="sec n" style={{ paddingBottom: 0 }}>
+        <div className="two half">
+          <h2 className="d2 reveal">{L.crewH}</h2>
+          <div>
+            <p className="lede" style={{ margin: 0 }}>{L.crewLede}</p>
+            <div className="pictos">
+              {PIN_KINDS.map((k) => (
+                <div key={k}><span><Picto kind={k} size={32} /></span>{L.pictos[k as keyof typeof L.pictos]}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="crewband reveal r2">
+          <CrewPreview stops={stops} credit={L.credit} />
+          <div className="crewlist">
+            <div style={{ fontSize: 16, color: "var(--sand-dim)" }}>{L.routeNow}</div>
+            {stops.length === 0 ? (
+              <p style={{ fontSize: 20, marginTop: 16 }}>{fill(L.routeEmpty, { h: fmtNum(ROUTE_HOURS, lang) })}</p>
+            ) : (
+              <ol className="stops" style={{ marginTop: 8 }}>
+                {stops.slice(0, 4).map((s, i) => (
+                  <li key={s.id} className="stopr" style={{ gridTemplateColumns: "28px minmax(0,1fr)" }}>
+                    {s.kind ? <span className="pinm"><Picto kind={s.kind} size={16} /></span> : <i className="mk" style={{ margin: "0 8px" }} />}
+                    <div>
+                      {fill(L.stop, { n: fmtNum(i + 1, lang) })}{sep(lang)}<span dir="ltr">{s.plot ?? (s.kind ? DICTS[lang].kinds[s.kind] : "")}</span>
+                      <span className="meta">{s.kind ? fill(L.pinned, { when: fmtAgo(s.t, lang) }) : fill(L.inNoStamp, { when: fmtDay(s.t, lang) })}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <Link className="btn" href="/crew" style={{ marginTop: 24 }}>{L.openCrew}</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 4 · share */}
+      <section className="sec c">
+        <div className="sharerow">
+          <div>
+            <h2 className="d2 reveal">{L.shareH}</h2>
+            <p className="lede">{L.shareLede}</p>
+          </div>
+          {now > 0 && <ShareCard v={shareView("en")} lang="en" />}
+          {now > 0 && <ShareCard v={shareView("ar")} lang="ar" />}
+        </div>
       </section>
 
       {/* 7 · privacy */}

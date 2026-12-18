@@ -22,7 +22,11 @@ export async function POST(req: Request) {
   const people = Math.round(Number(b?.people));
   if (!Number.isFinite(people) || people < 1 || people > 200) return Response.json({ error: "people" }, { status: 400 });
   const loc = readLatLng(b);
-  const c: Checkin = { id: newId(), t: Date.now(), plot, people, token: newToken(), ...(loc ?? {}) };
+  // A check-in saved on the phone (no signal, or the network was busy) is sent later with the time it was made,
+  // up to 48 hours back, like a stamp; so the 10-minute rule compares the real arrival and leaving times.
+  const now = Date.now(), at = Number(b?.at);
+  const t = Number.isFinite(at) && at <= now && now - at <= 48 * 3600 * 1000 ? Math.round(at) : now;
+  const c: Checkin = { id: newId(), t, plot, people, token: newToken(), ...(loc ?? {}) };
   await saveCheckin(c);
   return Response.json({ checkin: pub(c), token: c.token }, { status: 201 });
 }

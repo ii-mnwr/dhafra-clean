@@ -16,8 +16,10 @@ export type Pass = {
   early?: boolean; // stamped within minutes of arriving: kept, not counted as clean
   checkoutId?: string;
   checkoutToken?: string;
-  // Stamped with no signal: saved on this phone, waiting in the outbox to be sent.
+  // Stamped with no signal (or a busy network): saved on this phone, waiting in the outbox to be sent.
   pending?: boolean;
+  // The same for the check-in: no checkinId yet; the outbox fills it in when the check-in goes out.
+  inPending?: boolean;
   // Where the phone was at check-in or at the stamp, if the camper allowed it. Stays on this phone; it only
   // places the plot on the Done screen's map.
   at?: { lat: number; lng: number };
@@ -73,7 +75,7 @@ export function newPass(plot: string, now = Date.now()): Pass {
 export async function undoStamp(p: Pass): Promise<Pass | null | false> {
   if (p.pending) {
     // Never sent: take it out of the outbox; if it went out meanwhile, undo it on the server as usual.
-    if (!dropQueued(p.id)) {
+    if (!dropQueued(p.id, "/api/checkouts")) {
       const now = getPass(p.id);
       if (now && !now.pending) return undoStamp(now);
     }
@@ -86,7 +88,22 @@ export async function undoStamp(p: Pass): Promise<Pass | null | false> {
     removePass(p.id);
     return null;
   }
-  const open: Pass = { ...p, outAt: undefined, clean: undefined, checkoutId: undefined, checkoutToken: undefined, pending: undefined };
+  const open: Pass = { ...p, outAt: undefined, clean: undefined, early: undefined, checkoutId: undefined, checkoutToken: undefined, pending: undefined };
   savePass(open);
   return open;
+}
+
+// Take a check-in back. One still waiting in the outbox is just dropped (with anything queued after it for this
+// pass); one already sent is deleted on the server with its undo token. True when the pass is gone.
+export async function undoCheckin(p: Pass) {
+  if (p.inPending && dropQueued(p.id)) {
+    removePass(p.id);
+    return true;
+  }
+  const now = getPass(p.id) ?? p;
+  if (!now.checkinId) return false;
+  const r = await fetch(`/api/checkins/${now.checkinId}`, { method: "DELETE", headers: { "x-undo-token": now.checkinToken ?? "" } }).catch(() => null);
+  if (!r || (!r.ok && r.status !== 404)) return false;
+  removePass(p.id);
+  return true;
 }

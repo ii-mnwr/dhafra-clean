@@ -11,23 +11,45 @@ export function ipOf(req: Request) {
 // Is this a crew? A wrong code counts against the caller's IP: after 20 wrong codes in 10 minutes even the
 // right one is refused until the window passes, so the code cannot be guessed through any endpoint.
 const GUESSES = 20;
+const GUESS_WINDOW = 10 * 60 * 1000;
 export async function isCrew(req: Request) {
   const code = req.headers.get("x-crew-code");
   if (!code) return false;
   const key = `cg:${ipOf(req)}`;
   if (!crewOk(code)) {
-    await underLimit(key, GUESSES, WINDOW);
+    await underLimit(key, GUESSES, GUESS_WINDOW);
     return false;
   }
-  return (await hits(key, WINDOW)) <= GUESSES;
+  return (await hits(key, GUESS_WINDOW)) <= GUESSES;
 }
 
-// Writes per IP: 30 in 10 minutes by default (a camp checks in, stamps, maybe pins: 3 or 4 writes).
-// WRITE_LIMIT raises it if a festival network puts many phones behind one address.
-const WINDOW = 10 * 60 * 1000;
-export async function tooMany(req: Request, bucket = "w", limit = Number(process.env.WRITE_LIMIT) || 30) {
-  if (await underLimit(`${bucket}:${ipOf(req)}`, limit, WINDOW)) return null;
-  return Response.json({ error: "busy" }, { status: 429, headers: { "retry-after": "600" } });
+// Writes are limited per phone, with a much looser ceiling per network address.
+// Each phone sends a random id it made itself (x-device, kept in localStorage; no name, nothing else about it).
+// Why both: at the festival many families share one address (festival Wi-Fi, carrier NAT), so a per-IP limit
+// alone would refuse honest stamps; a per-phone limit alone could be dodged by sending a new id every time.
+// The numbers, per 10 minutes (one camp checks in, stamps and maybe pins: 3 or 4 writes):
+//   WRITE_LIMIT_DEVICE = 20 writes per phone id (a request with no id shares one bucket per address);
+//   WRITE_LIMIT_IP     = 400 writes per address, about 100 camps behind one NAT at 4 writes each.
+// One abuser is stopped at 20 by the phone limit, or at 400 per address if they make up ids.
+// A refused write is not lost: the phone keeps it in its outbox and sends it again later (src/lib/outbox.ts).
+// WRITE_WINDOW_MS only exists to test the retry quickly on a local build; production uses 10 minutes.
+const WINDOW = Number(process.env.WRITE_WINDOW_MS) || 10 * 60 * 1000;
+const DEVICE_LIMIT = Number(process.env.WRITE_LIMIT_DEVICE) || 20;
+const IP_LIMIT = Number(process.env.WRITE_LIMIT_IP) || 400;
+
+export function deviceOf(req: Request) {
+  const id = req.headers.get("x-device")?.trim().toLowerCase() ?? "";
+  return /^[a-z0-9]{12,40}$/.test(id) ? id : "none";
+}
+
+// Null when the write may go ahead, else a 429 reply. The phone bucket is checked first, so a phone that is
+// already over its own limit does not use up the shared address ceiling with its retries.
+export async function tooMany(req: Request, bucket = "w", perDevice = DEVICE_LIMIT, perIp = IP_LIMIT) {
+  const ip = ipOf(req);
+  const ok = (await underLimit(`${bucket}:${ip}:${deviceOf(req)}`, perDevice, WINDOW)) && (await underLimit(`${bucket}:${ip}`, perIp, WINDOW));
+  if (ok) return null;
+  const left = Math.ceil((WINDOW - (Date.now() % WINDOW)) / 1000);
+  return Response.json({ error: "busy" }, { status: 429, headers: { "retry-after": String(left) } });
 }
 
 export const crewOnly = () => Response.json({ error: "crew" }, { status: 401, headers: { "cache-control": "no-store" } });

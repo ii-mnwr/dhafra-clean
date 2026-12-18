@@ -7,7 +7,7 @@ import { AppFoot, TopBar } from "@/components/TopBar";
 import { Pass } from "@/components/v4/Pass";
 import { Tilt } from "@/components/v4/Tilt";
 import { useI18n, fill } from "@/lib/i18n";
-import { cleanSeasons, readPasses, removePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
+import { cleanSeasons, readPasses, removePass, undoCheckin as undoCheckinPass, undoStamp, type Pass as PassRec } from "@/lib/passes";
 import { areaName } from "@/lib/areas";
 import { fmtAgo, fmtTime, sep } from "@/lib/fmt";
 import { markSeen, readMyPins, type MyPin } from "@/lib/mypins";
@@ -77,9 +77,7 @@ export default function Wallet() {
     reload();
   }
   async function undoCheckin(p: PassRec) {
-    const r = await fetch(`/api/checkins/${p.checkinId}`, { method: "DELETE", headers: { "x-undo-token": p.checkinToken ?? "" } }).catch(() => null);
-    if (!r || (!r.ok && r.status !== 404)) return setMsg(t.failed);
-    removePass(p.id);
+    if (!(await undoCheckinPass(p))) return setMsg(t.failed);
     setMsg(t.undone);
     reload();
   }
@@ -126,7 +124,7 @@ export default function Wallet() {
         {list?.map((p) => {
           const open = !!p.inAt && !p.outAt;
           const canUndoOut = !!p.outAt && (!!p.checkoutToken || !!p.pending) && now - p.outAt < UNDO_MS;
-          const canUndoIn = open && !!p.checkinToken && now - (p.inAt ?? 0) < UNDO_MS;
+          const canUndoIn = open && (!!p.checkinToken || !!p.inPending) && now - (p.inAt ?? 0) < UNDO_MS;
           return (
             <section key={p.id} aria-label={p.plot}>
               <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, early: p.early, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), crewNot: !!p.checkoutId && checked[p.checkoutId] === false, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
@@ -137,9 +135,10 @@ export default function Wallet() {
                     <Link className="lnk" style={{ margin: 0 }} href={`/p/${p.plot}`}>{t.stampNow}</Link>
                   </p>
                 )}
-                {p.pending && <p className="note" role="status" style={{ margin: 0 }}>{t.savedOffline}</p>}
+                {(p.pending || p.inPending) && <p className="note" role="status" style={{ margin: 0 }}>{t.savedOffline}</p>}
+                {p.early && canUndoOut && <p className="note" role="status" style={{ margin: 0 }}>{t.tooSoonFix}</p>}
                 {p.outAt && p.clean && <Link className="btn" href={`/pass/share?id=${p.id}`}>{t.shareCard}</Link>}
-                {canUndoOut && p.clean && (
+                {canUndoOut && (p.clean || p.early) && (
                   <button className="lnk" onClick={() => undo(p)}>{t.undoStamp}{sep(lang)}{fill(t.until, { time: fmtTime(p.outAt! + UNDO_MS, lang) })}</button>
                 )}
                 {canUndoIn && (

@@ -1,12 +1,13 @@
 "use client";
-import { send, type Checkout, type Pin } from "./api";
+import { send, type Checkin, type Checkout, type Pin } from "./api";
 import { getPass, savePass } from "./passes";
 import { addMyPin } from "./mypins";
 import type { PinKind } from "./constants";
 
-// Stamps and pins made with no signal wait here, on the phone, and go out when the signal comes back
-// (the "online" event, the next visit, or a retry every minute). Each keeps the time it was made.
-type Item = { id: string; url: "/api/checkouts" | "/api/pins"; body: Record<string, unknown>; passId?: string };
+// Check-ins, stamps and pins that could not be sent wait here, on the phone: with no signal, or when the network
+// was busy (the server's write limit said "try later"). They go out on the "online" event, the next visit, or a
+// retry every minute, in the order they were made. Each keeps the time it was made.
+type Item = { id: string; url: "/api/checkins" | "/api/checkouts" | "/api/pins"; body: Record<string, unknown>; passId?: string };
 const KEY = "mc-outbox";
 export const OUTBOX_EVENT = "mc-outbox";
 
@@ -36,10 +37,11 @@ export function pendingCount() {
   return typeof localStorage === "undefined" ? 0 : read().length;
 }
 
-// Take a stamp that was never sent back out of the outbox. False if it is no longer there.
-export function dropQueued(passId: string) {
+// Take what was never sent for a pass back out of the outbox (only its stamp, when url is given).
+// False if nothing was there any more.
+export function dropQueued(passId: string, url?: Item["url"]) {
   const list = read();
-  const next = list.filter((i) => i.passId !== passId);
+  const next = list.filter((i) => i.passId !== passId || (url !== undefined && i.url !== url));
   if (next.length === list.length) return false;
   write(next);
   return true;
@@ -51,9 +53,19 @@ export async function flush() {
   running = true;
   try {
     for (const item of read()) {
-      const r = await send<{ checkout?: Checkout; pin?: Pin; token: string }>(item.url, item.body);
-      if (!r.ok && r.why !== "refused") break; // still no signal, or too many sends: try later
+      // A stamp queued behind its own check-in links to it once the check-in has gone out (it comes first).
+      const before = item.passId ? getPass(item.passId) : null;
+      const body = item.url === "/api/checkouts" && !item.body.checkinId && before?.checkinId ? { ...item.body, checkinId: before.checkinId } : item.body;
+      const r = await send<{ checkin?: Checkin; checkout?: Checkout; pin?: Pin; token: string }>(item.url, body);
+      if (!r.ok && r.why !== "refused") break; // still no signal, or the network is busy: try later, in order
       const p = item.passId ? getPass(item.passId) : null;
+      if (item.url === "/api/checkins") {
+        // The check-in is on the ledger now: the pass gets its id and undo token (or just stops waiting if refused).
+        const ci = r.ok ? r.data.checkin : undefined;
+        if (p) savePass(ci && r.ok ? { ...p, inPending: undefined, inAt: ci.t, checkinId: ci.id, checkinToken: r.data.token } : { ...p, inPending: undefined });
+        write(read().filter((i) => i.id !== item.id));
+        continue;
+      }
       // A pin sent late is remembered like any other, so its status comes back to this phone.
       if (r.ok && r.data.pin) addMyPin({ id: r.data.pin.id, t: r.data.pin.t, kind: r.data.pin.kind as PinKind, plot: r.data.pin.plot });
       // The pass takes what the server holds: a stamp sent late can still be early (kept, not counted), and a

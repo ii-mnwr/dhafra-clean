@@ -10,8 +10,8 @@ import { Dune } from "@/components/v4/Dune";
 import { SetMark } from "@/components/Brand";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, maybeLocation, send, type Checkin, type Checkout } from "@/lib/api";
-import { OUTBOX_EVENT, queue } from "@/lib/outbox";
-import { cleanSeasons, getPass, newPass, openPassFor, readPasses, removePass, savePass, undoStamp, type Pass as PassRec } from "@/lib/passes";
+import { flush, OUTBOX_EVENT, queue } from "@/lib/outbox";
+import { cleanSeasons, getPass, newPass, openPassFor, readPasses, savePass, undoCheckin as undoCheckinPass, undoStamp, type Pass as PassRec } from "@/lib/passes";
 import { UNDO_MS } from "@/lib/constants";
 import { areaName } from "@/lib/areas";
 import { fmtAgo, fmtDay, fmtNum, fmtTime, fmtWeekday, sep } from "@/lib/fmt";
@@ -77,6 +77,8 @@ export default function PlotPage() {
   const [early, setEarly] = useState(false);
   // The server already held a stamp for this check-in: it sent that first stamp back, and that is the one that counts.
   const [repeatAt, setRepeatAt] = useState(0);
+  // Why the last check-in or stamp is waiting on this phone: no signal, or the network was busy (write limit).
+  const [held, setHeld] = useState<"offline" | "busy" | null>(null);
   // The local norm on the Done screen: said in words, only when the area's week was mostly clean.
   const [norm, setNorm] = useState(false);
   useEffect(() => {
@@ -91,16 +93,18 @@ export default function PlotPage() {
   const loc = useRef<Promise<{ lat: number; lng: number } | null> | null>(null);
   // A stamp saved offline: when the outbox sends it, the screen says so instead of "will send" forever.
   const [sentNow, setSentNow] = useState(false);
+  const waiting = !!(pass?.pending || pass?.inPending);
   useEffect(() => {
-    if (!pass?.pending) return;
+    if (!waiting || !pass) return;
     const id = pass.id;
     const check = () => setTimeout(() => {
       const p = getPass(id);
-      if (p && !p.pending) { setPass(p); setSentNow(true); }
+      if (p && !p.pending && !p.inPending) { setPass(p); setSentNow(true); setHeld(null); }
+      else if (p) setPass(p);
     }, 80);
     window.addEventListener(OUTBOX_EVENT, check);
     return () => window.removeEventListener(OUTBOX_EVENT, check);
-  }, [pass?.pending, pass?.id]);
+  }, [waiting, pass]);
   // This phone already left this plot in the last 18 hours: the arrival screen says so first.
   const leftRecently = useMemo(() => (mounted && plot ? readPasses().filter((p) => p.plot === plot && p.outAt && now - p.outAt < 18 * 3600 * 1000).sort((a, b) => b.outAt! - a.outAt!)[0] ?? null : null), [mounted, plot, now]);
 
@@ -139,22 +143,32 @@ export default function PlotPage() {
     setBusy(true);
     setErr("");
     const l = await maybeLocation(4000);
-    const r = await send<{ checkin: Checkin; token: string }>("/api/checkins", { plot, people, ...(l ?? {}) });
+    const body = { plot, people, ...(l ?? {}) };
+    const r = await send<{ checkin: Checkin; token: string }>("/api/checkins", body);
     setBusy(false);
-    if (!r.ok) return setErr(r.why === "busy" ? t.busy : t.failed);
-    const d = r.data;
-    const p: PassRec = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token, ...(l ? { at: l } : {}) };
+    let p: PassRec;
+    if (r.ok) {
+      const d = r.data;
+      p = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token, ...(l ? { at: l } : {}) };
+      setHeld(null);
+    } else if (r.why === "offline" || r.why === "busy") {
+      // No signal, or the network is busy (too many sends): the check-in waits on this phone with its own time
+      // and goes out by itself; nothing is lost.
+      const now = Date.now();
+      p = { ...newPass(plot!, now), people, inAt: now, inPending: true, ...(l ? { at: l } : {}) };
+      queue("/api/checkins", body, p.id);
+      setHeld(r.why);
+    } else return setErr(t.failed);
     savePass(p);
     setPass(p);
     setMode("arrived");
   }
 
   async function undoCheckin() {
-    if (!pass?.checkinId) return;
-    const r = await fetch(`/api/checkins/${pass.checkinId}`, { method: "DELETE", headers: { "x-undo-token": pass.checkinToken ?? "" } }).catch(() => null);
-    if (r?.ok || r?.status === 404) {
-      removePass(pass.id);
+    if (!pass) return;
+    if (await undoCheckinPass(pass)) {
       setPass(null);
+      setHeld(null);
       setNote(t.undone);
       setMode("arrive");
     } else setErr(t.failed);
@@ -174,9 +188,11 @@ export default function PlotPage() {
     }
     setBusy(true);
     setErr("");
+    setSentNow(false);
     const l = await Promise.race([loc.current ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
     const body = { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) };
-    const r = await send<{ checkout: Checkout; token: string; repeat?: boolean }>("/api/checkouts", body);
+    // A check-in still waiting on this phone goes first: the stamp waits behind it, so it links to that check-in.
+    const r = pass?.inPending ? ({ ok: false, why: "busy" } as const) : await send<{ checkout: Checkout; token: string; repeat?: boolean }>("/api/checkouts", body);
     setBusy(false);
     // Where the plot is, for the Done screen's map: the stamp's own location, else the one from check-in.
     const at = l ?? pass?.at;
@@ -189,12 +205,15 @@ export default function PlotPage() {
       p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: d.checkout.clean && !d.checkout.early, early: soon || undefined, checkoutId: d.checkout.id, checkoutToken: d.token, ...(at ? { at } : {}) };
       setEarly(soon);
       setRepeatAt(d.repeat ? d.checkout.t : 0);
-    } else if (r.why === "offline") {
-      // No signal: the stamp is kept on this phone and sent when the signal is back, with this time.
+    } else if (r.why === "offline" || r.why === "busy") {
+      // No signal, or the network is busy (too many sends): the stamp is kept on this phone and sent by the
+      // outbox with this time, so a refusal never loses it.
       const now = Date.now();
       p = { ...(pass ?? newPass(plot!, now)), outAt: now, clean: true, pending: true, ...(at ? { at } : {}) };
       queue("/api/checkouts", body, p.id);
-    } else return setErr(r.why === "busy" ? t.busy : t.failed);
+      setHeld(r.why);
+      if (pass?.inPending) void flush();
+    } else return setErr(t.failed);
     savePass(p);
     setPass(p);
     setMode("stamped");
@@ -278,9 +297,16 @@ export default function PlotPage() {
             {tooSoon ? `${cap(t.stampedEarly)}.` : pass.clean || pass.pending ? (pass.inAt ? t.leftAsFound : t.leftClean) : `${cap(t.leftForCrew)}.`} {fmtWeekday(pass.outAt, lang)}{lang === "ar" ? "، " : ", "}{fmtTime(pass.outAt, lang)}.
           </p>
           {norm && <p className="norm" style={{ margin: "4px 0 0" }}>{fill(t.normLine, { area })}</p>}
-          {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.savedOffline}</p>}
+          {pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{held === "busy" ? t.busyStamp : t.savedOffline}</p>}
           {sentNow && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.sentNow}</p>}
-          {tooSoon && !pass.pending && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{t.tooSoon}</p>}
+          {/* The first stamp of a visit is the one that counts, so an early one stays early unless it is undone:
+              while Undo is still there, say what to do. */}
+          {tooSoon && !pass.pending && (
+            <p className="note" role="status" style={{ margin: "12px 0 0" }}>
+              {t.tooSoon}
+              {!!pass.checkoutToken && now - pass.outAt < UNDO_MS && <b style={{ display: "block", marginTop: 8, fontWeight: 600 }}>{t.tooSoonFix}</b>}
+            </p>
+          )}
           {repeatAt > 0 && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{fill(t.repeatStamp, { time: fmtTime(repeatAt, lang) })}</p>}
           <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
           {(pass.checkoutToken || pass.pending) && now - pass.outAt < UNDO_MS && (
@@ -333,6 +359,8 @@ export default function PlotPage() {
             <div style={{ marginTop: 16 }}><Tilt><Pass v={view} lang={lang} /></Tilt></div>
             <div className="btn ok" role="status" style={{ marginTop: 24 }}><Tick />{t.passSaved}</div>
             <p style={{ margin: "12px 0 0", fontSize: lang === "ar" ? 20 : 16 }}>{t.passSavedHint}</p>
+            {pass?.inPending && <p className="note" role="status">{held === "busy" ? t.busyCheckin : t.offlineCheckin}</p>}
+            {sentNow && !pass?.inPending && <p className="note" role="status">{t.sentCheckin}</p>}
             {err && <p className="err" role="alert">{err}</p>}
             <button className="lnk" onClick={undoCheckin}>{t.undoCheckin}</button>
           </>

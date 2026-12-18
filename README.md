@@ -7,12 +7,11 @@ Leave the dune the way you found it.
 **Live:** https://moreeb-clean.vercel.app · try a plot: https://moreeb-clean.vercel.app/p/TM-001 · printable plot signs: https://moreeb-clean.vercel.app/plots
 
 ## Try it in two minutes
-1. Open https://moreeb-clean.vercel.app/p/TM-001 on a phone (this is what scanning a plot sign opens). Tap **Get my plot pass**.
-2. Open the same link again, as if leaving: tick the three checks and press **Stamp it clean**. The pass is stamped and the trig mark sets.
-3. Go back to the front page and type `TM-001` in the register: its square is found on the sweep.
-4. The crew screen (`/crew`) needs the crew code, which is not in the repo. Ask us for it to see the morning route.
-
-The live database is real and starts empty: please remember that your test stamp counts. Run it locally (below) to test freely.
+Use the judges' demo plots, **TM-900 to TM-949**. They work exactly like real plots, but nothing done on them counts in any public figure (the front page, the sweep, `/api/stats`, `/api/geo`), and the pass says "Judges' demo plot · not counted". Please use them rather than a real plot code.
+1. Open https://moreeb-clean.vercel.app/p/TM-901 on a phone (this is what scanning a plot sign opens). Tap **Get my plot pass**.
+2. Open the same link again, as if leaving: tick the three checks and press **Stamp it clean**. The pass is stamped and the trig mark sets. (Demo plots skip the 10-minute minimum stay so you can do this at once; on a real plot a stamp that soon after check-in shows "Stamped too soon" and is not counted.) Then check in on a second demo plot, for example TM-902, and leave it unstamped for the crew.
+3. Crew side: open https://moreeb-clean.vercel.app/crew and sign in with the **judges' crew code given in the submission form**. It shows and changes the demo plots only. On the route, clear TM-902 with a bag count; under Plots, check the stamped visit (clean or not, bags). Real plots stay closed to this code.
+4. Printable signs, front and back: https://moreeb-clean.vercel.app/plots
 
 ## The problem
 Every winter, hundreds of thousands of people camp around Tal Moreeb for the Liwa International Festival (700,000+ visitors in the 2025–26 edition). Litter left at desert campsites is a problem that repeats every season: bags, bottles, charcoal and broken gear left behind when camps are struck, then found later by volunteers and crews searching the dunes. The official festival app covers the schedule, bookings and vendors, but has no waste feature. Evidence with sources: [docs/evidence-camp-litter.md](docs/evidence-camp-litter.md).

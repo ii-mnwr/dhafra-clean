@@ -1,11 +1,14 @@
 import { deleteCheck, getCheck } from "@/lib/store";
-import { crewOnly, isCrew } from "@/lib/guard";
+import { crewMay, crewOnly, crewRole, notYours } from "@/lib/guard";
 
 // Crew only: take a check back (a wrong tap). The visit goes back to the camper's own word.
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  if (!(await isCrew(req))) return crewOnly();
+  const role = await crewRole(req);
+  if (!role) return crewOnly();
   const { id } = await ctx.params;
-  if (!(await getCheck(id))) return Response.json({ error: "missing" }, { status: 404 });
+  const k = await getCheck(id);
+  if (!k) return Response.json({ error: "missing" }, { status: 404 });
+  if (!crewMay(role, k.plot)) return notYours();
   await deleteCheck(id);
   return Response.json({ ok: true });
 }

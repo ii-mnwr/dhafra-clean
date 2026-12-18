@@ -38,6 +38,9 @@ export default function Crew() {
   const [savedState, setSaved] = useState<string | null>(null);
   const mounted = useMounted();
   const saved = savedState ?? (mounted ? localStorage.getItem("mc-crew") ?? "" : "");
+  // Signed in with the judges' code: the server shows and changes the demo plots only (TM-900–TM-949).
+  const [judgeState, setJudge] = useState<boolean | null>(null);
+  const judge = !!saved && (judgeState ?? (mounted ? localStorage.getItem("mc-crew-judge") === "1" : false));
   // Crew-only data: sent with the saved crew code, nothing is fetched before sign-in.
   const pins = usePoll<{ pins: Pin[] }>("/api/pins", 8000, saved);
   const cos = usePoll<{ checkouts: CrewCheckout[] }>("/api/checkouts", 10000, saved);
@@ -49,7 +52,9 @@ export default function Crew() {
   const [err, setErr] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<"route" | "pins" | "plots">("route");
-  const [minH, setMinH] = useState(ROUTE_HOURS);
+  const [minHState, setMinH] = useState<number | null>(null);
+  // Judges' test visits are minutes old, so their route starts at "any age".
+  const minH = minHState ?? (judge ? 0 : ROUTE_HOURS);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [locBusy, setLocBusy] = useState(false);
   const now = useNow();
@@ -114,10 +119,14 @@ export default function Crew() {
     setErr("");
     const r = await fetch("/api/crew", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => null);
     setChecking(false);
-    if (r?.ok) { localStorage.setItem("mc-crew", code); setSaved(code); setCode(""); }
+    if (r?.ok) {
+      const isJudge = !!(await r.json().catch(() => null))?.judge;
+      if (isJudge) localStorage.setItem("mc-crew-judge", "1"); else localStorage.removeItem("mc-crew-judge");
+      localStorage.setItem("mc-crew", code); setJudge(isJudge); setSaved(code); setCode("");
+    }
     else setErr(!r ? t.failed : r.status === 429 ? t.busy : t.wrongCode);
   }
-  function signOut() { localStorage.removeItem("mc-crew"); setSaved(""); }
+  function signOut() { localStorage.removeItem("mc-crew"); localStorage.removeItem("mc-crew-judge"); setJudge(null); setSaved(""); }
 
   async function call(url: string, method: string, body?: object) {
     setErr("");
@@ -270,7 +279,7 @@ export default function Crew() {
       <TopBar home />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap", margin: "8px 0 16px" }}>
         <h1 className="d1" style={{ fontSize: 56, margin: 0 }}>{t.crew}</h1>
-        {saved && <span className="bagsday">{fill(t.bagsToday, { n: fmtNum(stats.data?.ledger.bagsToday ?? 0, lang) })}</span>}
+        {saved && !judge && <span className="bagsday">{fill(t.bagsToday, { n: fmtNum(stats.data?.ledger.bagsToday ?? 0, lang) })}</span>}
         {saved && <button className="clr plain" onClick={signOut}>{t.signOut}</button>}
       </div>
       {!saved && (
@@ -283,6 +292,7 @@ export default function Crew() {
           <p className="dim" style={{ margin: "8px 0 0" }}>{t.crewCodeHint}</p>
         </form>
       )}
+      {judge && <p className="note" role="status" style={{ margin: "0 0 16px" }}>{t.judgeNote}</p>}
       {err && <p className="err" role="alert">{err}</p>}
       <div className="crew-grid">
         <div className="mapbox">

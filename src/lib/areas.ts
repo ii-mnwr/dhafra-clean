@@ -10,13 +10,25 @@ export const AREAS: Area[] = [
   { prefix: "TM", from: 200, to: 399, en: "Festival Road", ar: "طريق المهرجان" },
 ];
 
+// Judges' demo plots: real codes that scan, check in, stamp, pin and walk like any other, but are stored apart in
+// effect: no public number (/api/stats, the sweep, the area figures, /api/geo) and no real crew list ever counts
+// them. They are not in AREAS, so the register and its total stay the printed plots only.
+export const DEMO: Area = { prefix: "TM", from: 900, to: 949, en: "Judges' demo plot · not counted", ar: "قطعة تجريبية للحكّام · لا تُحتسب" };
+export const isDemo = (plot: string | null | undefined) => {
+  const m = /^([A-Z]+)-?(\d+)$/.exec(String(plot ?? ""));
+  return !!m && m[1] === DEMO.prefix && +m[2] >= DEMO.from && +m[2] <= DEMO.to;
+};
+// Drop demo records from anything that is published or shown to the real crews.
+export const notDemo = <T extends { plot?: string }>(list: T[]) => list.filter((x) => !isDemo(x.plot));
+export const onlyDemo = <T extends { plot?: string }>(list: T[]) => list.filter((x) => isDemo(x.plot));
+
 export const FALLBACK_AREA = { en: "Tal Moreeb", ar: "تل مرعب" };
 
 export function areaOf(plot: string): Area | null {
   const m = /^([A-Z]+)-?(\d+)$/.exec(plot);
   if (!m) return null;
   const n = Number(m[2]);
-  return AREAS.find((a) => a.prefix === m[1] && n >= a.from && n <= a.to) ?? null;
+  return AREAS.find((a) => a.prefix === m[1] && n >= a.from && n <= a.to) ?? (isDemo(plot) ? DEMO : null);
 }
 
 export function areaName(plot: string, lang: "en" | "ar") {
@@ -30,7 +42,7 @@ export function canonPlot(raw: unknown): string | null {
   const m = /^([A-Z]{1,6})-?(\d{1,5})$/.exec(s);
   if (!m) return null;
   const n = Number(m[2]);
-  const a = AREAS.find((x) => x.prefix === m[1] && n >= x.from && n <= x.to);
+  const a = [...AREAS, DEMO].find((x) => x.prefix === m[1] && n >= x.from && n <= x.to);
   return a ? `${a.prefix}-${String(n).padStart(3, "0")}` : null;
 }
 

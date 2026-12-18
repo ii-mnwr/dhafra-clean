@@ -1,11 +1,14 @@
 import { listCheckins, listCheckouts, listChecks, listPins, storeKind } from "@/lib/store";
 import { ledger, plotMarks, publicRoute } from "@/lib/season";
+import { notDemo } from "@/lib/areas";
 
 // Public: counts only, the plot codes on the morning route, and the plots left as found this season for the sweep
 // on the front page ("ok" only). Which plots are occupied right now is never published: that would tell a stranger
 // which camp is still out or has just left. No places of people, no head counts, no times.
 export async function GET() {
-  const [pins, cos, ins, checks] = await Promise.all([listPins(), listCheckouts(), listCheckins(), listChecks()]);
+  // Judges' demo plots never count in any public number.
+  const [pins0, cos0, ins0, checks0] = await Promise.all([listPins(), listCheckouts(), listCheckins(), listChecks()]);
+  const [pins, cos, ins, checks] = [notDemo(pins0), notDemo(cos0), notDemo(ins0), notDemo(checks0)];
   const latest = new Map<string, boolean>();
   for (const c of [...cos].reverse()) latest.set(c.plot, c.clean && !c.early);
   return Response.json(

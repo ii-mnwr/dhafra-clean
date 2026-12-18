@@ -1,4 +1,5 @@
-import { crewOk, hits, underLimit } from "./store";
+import { crewOk, hits, judgeOk, underLimit } from "./store";
+import { isDemo, notDemo, onlyDemo } from "./areas";
 
 // Server-only helpers for the API routes: who is asking, and how often.
 
@@ -12,16 +13,27 @@ export function ipOf(req: Request) {
 // right one is refused until the window passes, so the code cannot be guessed through any endpoint.
 const GUESSES = 20;
 const GUESS_WINDOW = 10 * 60 * 1000;
-export async function isCrew(req: Request) {
+// "crew" for the real crew code, "judge" for the judges' code (JUDGE_CREW_CODE), null otherwise.
+export type CrewRole = "crew" | "judge" | null;
+export async function crewRole(req: Request): Promise<CrewRole> {
   const code = req.headers.get("x-crew-code");
-  if (!code) return false;
+  if (!code) return null;
   const key = `cg:${ipOf(req)}`;
-  if (!crewOk(code)) {
+  const role: CrewRole = crewOk(code) ? "crew" : judgeOk(code) ? "judge" : null;
+  if (!role) {
     await underLimit(key, GUESSES, GUESS_WINDOW);
-    return false;
+    return null;
   }
-  return (await hits(key, GUESS_WINDOW)) <= GUESSES;
+  return (await hits(key, GUESS_WINDOW)) <= GUESSES ? role : null;
 }
+export async function isCrew(req: Request) {
+  return (await crewRole(req)) === "crew";
+}
+// Judges act on demo plots only; the real crew on any plot.
+export const crewMay = (role: CrewRole, plot: string | undefined) => role === "crew" || (role === "judge" && isDemo(plot));
+// What a crew list shows: judges see demo plots only, the real crew never sees them.
+export const crewView = <T extends { plot?: string }>(role: CrewRole, list: T[]) => (role === "judge" ? onlyDemo(list) : notDemo(list));
+export const notYours = () => Response.json({ error: "demo" }, { status: 403, headers: { "cache-control": "no-store" } });
 
 // Writes are limited per phone, with a much looser ceiling per network address.
 // Each phone sends a random id it made itself (x-device, kept in localStorage; no name, nothing else about it).

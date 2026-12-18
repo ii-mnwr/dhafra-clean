@@ -1,4 +1,4 @@
-import { isCrew } from "@/lib/guard";
+import { crewMay, crewRole, notYours } from "@/lib/guard";
 import { deletePin, getPin, savePin } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -15,9 +15,11 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const b = await req.json().catch(() => null);
-  if (!(await isCrew(req))) return Response.json({ error: "crew" }, { status: 401 });
+  const role = await crewRole(req);
+  if (!role) return Response.json({ error: "crew" }, { status: 401 });
   const pin = await getPin(id);
   if (!pin) return Response.json({ error: "missing" }, { status: 404 });
+  if (!crewMay(role, pin.plot)) return notYours();
   const status = b?.status === "open" ? "open" : "cleared";
   const next = { ...pin, status, clearedAt: status === "cleared" ? Date.now() : undefined, bags: status === "cleared" ? Math.max(0, Math.min(20, Math.round(Number(b?.bags) || 0))) : undefined } as typeof pin;
   await savePin(next);
@@ -30,7 +32,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const pin = await getPin(id);
   if (!pin) return Response.json({ error: "missing" }, { status: 404 });
-  const crew = (await isCrew(req));
+  const crew = crewMay(await crewRole(req), pin.plot);
   const own = !!pin.token && req.headers.get("x-undo-token") === pin.token && Date.now() - pin.t < 30 * 60 * 1000;
   if (!crew && !own) return Response.json({ error: "crew" }, { status: 401 });
   await deletePin(id);

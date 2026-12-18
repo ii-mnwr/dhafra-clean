@@ -1,15 +1,17 @@
 import { listCheckouts, saveCheck, type Check } from "@/lib/store";
-import { crewOnly, isCrew } from "@/lib/guard";
+import { crewMay, crewOnly, crewRole, notYours } from "@/lib/guard";
 
 // Crew only: a crew walks a plot after the camp left and records what they found, and the bags they carried
 // away (0–20). This is what makes the clean rate more than the camper's word: the ledger counts a crew's
 // verdict over the camper's stamp.
 export async function POST(req: Request) {
-  if (!(await isCrew(req))) return crewOnly();
+  const role = await crewRole(req);
+  if (!role) return crewOnly();
   const b = await req.json().catch(() => null);
   const id = typeof b?.checkoutId === "string" ? b.checkoutId : "";
   const co = id ? (await listCheckouts()).find((c) => c.id === id) : null;
   if (!co) return Response.json({ error: "missing" }, { status: 404 });
+  if (!crewMay(role, co.plot)) return notYours();
   if (typeof b?.clean !== "boolean") return Response.json({ error: "clean" }, { status: 400 });
   const bags = Math.round(Number(b?.bags ?? 0));
   if (!Number.isFinite(bags) || bags < 0 || bags > 20) return Response.json({ error: "bags" }, { status: 400 });

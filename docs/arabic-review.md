@@ -379,3 +379,11 @@ The front page no longer shows which plots are occupied (privacy): the register 
 - [ ] `repeatStamp` (src/lib/i18n.tsx, Done screen when the visit was already stamped): خُتمت هذه الزيارة من قبل الساعة {time}. الختم الأول هو الذي يُحتسب.
 - [ ] Done screen after an early stamp now leads with `stampedEarly` (خُتم مبكراً جداً.) then the day and time, above `tooSoon`; confirm the line reads well as a sentence.
 | brand (changed 18 Dec, owner decision) | تل مرعب نظيف | replaces مريب نظيف everywhere (مريب reads "suspicious"); place spelled تل مرعب throughout |
+
+## Round 6 additions (18 Dec 2026, branch `r6`, AI-written, not yet read by a fluent reader)
+- [ ] `why` (front page, first line under the top bar): استقبل مهرجان ليوا في دورته الماضية أكثر من ٧٠٠ ألف زائر. وعند فكّ المخيمات تبقى المخلفات في الرمال، فلا تجدها الفرق إلا لاحقاً بالبحث عنها.
+- [ ] `tooSoonFix` (Done screen and My passes after an early stamp): لن تغادر الآن؟ اضغط «تراجع» في الأسفل، واختم من جديد عند مغادرتك فعلاً. عندها يمكن أن يُحتسب الختم.
+- [ ] `busyStamp`: الشبكة مشغولة الآن. حُفظ الختم على هذا الهاتف وسيُرسَل تلقائياً خلال دقائق.
+- [ ] `busyCheckin`: الشبكة مشغولة الآن. حُفظ تسجيل وصولك على هذا الهاتف وسيُرسَل تلقائياً خلال دقائق.
+- [ ] `offlineCheckin`: لا توجد إشارة. حُفظ تسجيل وصولك على هذا الهاتف وسيُرسَل عند توفّر الإشارة.
+- [ ] `sentCheckin`: أُرسل. تسجيل وصولك في السجل.

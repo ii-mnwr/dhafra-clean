@@ -26,7 +26,18 @@ No app install, no accounts, no personal data. A crew phone and printed signs ar
 | Time from litter report to cleared | Median minutes | Under one morning shift |
 | Bags carried away | Per day and per season | Recorded every clear |
 
-There is no baseline today: nobody records which plots are left clean. The pilot's first week is the baseline.
+There is no baseline today: nobody records which plots are left clean. These two steps are the plan for getting one and for keeping the stamps honest. Nothing below has been measured yet.
+
+## Baseline: the harm before the signs go up
+- **When:** one morning walk of the pilot zone, before any plot sign is placed, after a normal festival night.
+- **How:** a crew walks every pilot plot with the crew phone. Each plot with litter is logged in the app as a report on that plot code (the same "Report litter" screen, with a pictogram for the kind), then cleared from the crew route with the number of bags carried away. A plot with nothing on it gets no report. At a walking pace this stays under the app's limit of 8 new reports per phone in 10 minutes.
+- **What it gives:** the share of plots with litter, and bags per plot, for that zone before the pilot. It is kept apart from the pilot by its date (the morning before the signs). The pilot's own numbers, from the same app and the same crew, are compared with it week by week.
+- If the operator already counts bags per zone, that count is written down next to ours, not replaced by it.
+
+## Crew spot checks: keeping the stamps honest
+- **Share:** the crew re-checks **1 in 5 stamped plots** (every fifth stamp in the crew's list of stamps), and at least 10 a week, using the app's crew check on that stamp: clean as stamped or not, and bags carried away.
+- **Why it matters:** a crew's check counts over the camper's stamp in the ledger, and "Honesty of stamps" above is measured only from these checks. Stamps made within 10 minutes of check-in never count as clean.
+- If fewer than 80% of checked stamps are clean as stamped, the share goes up to 1 in 2 for the next week.
 
 ## What success looks like after the festival
 - A clean rate for the zone that a crew's own checks confirm.

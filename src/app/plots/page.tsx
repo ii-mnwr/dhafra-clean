@@ -8,6 +8,7 @@ import { areaOf, canonPlot, registerRanges } from "@/lib/areas";
 import { BOTH } from "@/lib/landing";
 import { Mark } from "@/components/Brand";
 import { Sym, SYM_KINDS, type SymKind } from "@/components/Symbols";
+import { Picto } from "@/components/v4/Picto";
 
 const EN = DICTS.en, AR = DICTS.ar;
 
@@ -74,7 +75,31 @@ function SignBack({ className = "" }: { className?: string }) {
   );
 }
 
-// Printable plot signs: a real QR to /p/CODE on each, and the map key printed after each one for the back.
+// The camper's back (the default): the three checks a camp ticks before it stamps, with the crew pictograms,
+// and why it matters here. The same words the phone shows at check-out, in both scripts.
+const CHECKS = [["bags", "q1"], ["fire", "q2"], ["buried", "q3"]] as const;
+function SignBackCamper({ className = "" }: { className?: string }) {
+  return (
+    <article className={`sign back ${className}`} lang="en" dir="ltr">
+      <Collar right={<>{EN.signBefore.toUpperCase()}<br /><span lang="ar">{AR.signBefore}</span></>} />
+      <ul className="sg-key sg-checks">
+        {CHECKS.map(([k, q]) => (
+          <li key={k}>
+            <Picto kind={k} size={40} />
+            <b>{EN[q]}</b>
+            <span lang="ar" dir="rtl">{AR[q]}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="sg-drawn sg-camels">
+        <p>{EN.signCamels}</p>
+        <p lang="ar" dir="rtl">{AR.signCamels}</p>
+      </div>
+    </article>
+  );
+}
+
+// Printable plot signs: a real QR to /p/CODE on each, and the chosen back printed after each one.
 // One ink on crest-yellow card (or white paper), so any print shop in Liwa can make more.
 export default function Plots() {
   const { t } = useI18n();
@@ -82,7 +107,10 @@ export default function Plots() {
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(8);
   const [white, setWhite] = useState(false);
-  const [backs, setBacks] = useState(true);
+  // The back defaults to the campers' side; the crews' map key is an option.
+  const [back, setBack] = useState<"camper" | "key" | "none">("camper");
+  const backs = back !== "none";
+  const Back = back === "key" ? SignBack : SignBackCamper;
   const base = useMounted() ? process.env.NEXT_PUBLIC_SITE_URL || location.origin : "";
   const a = Math.max(1, Math.floor(from)), b = Math.max(a, Math.floor(to));
   const pre = prefix.toUpperCase() || "TM";
@@ -102,8 +130,12 @@ export default function Plots() {
           <label className="small" style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 52 }}>
             <input type="checkbox" checked={white} onChange={(e) => setWhite(e.target.checked)} style={{ width: 44, height: 44, margin: 0, accentColor: "var(--goat)" }} />{t.inkOnly}
           </label>
-          <label className="small" style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 52 }}>
-            <input type="checkbox" checked={backs} onChange={(e) => setBacks(e.target.checked)} style={{ width: 44, height: 44, margin: 0, accentColor: "var(--goat)" }} />{t.printBack}
+          <label className="small">{t.printBack}
+            <select className="in" value={back} onChange={(e) => setBack(e.target.value as typeof back)} style={{ display: "block" }}>
+              <option value="camper">{t.backCamper}</option>
+              <option value="key">{t.backKey}</option>
+              <option value="none">{t.backNone}</option>
+            </select>
           </label>
           <button className="btn" style={{ width: "auto", minHeight: 52, fontSize: 20, padding: "0 24px" }} onClick={() => print()}>{t.print}</button>
           <span className="dim">{codes.length} · max 60</span>
@@ -115,7 +147,7 @@ export default function Plots() {
           <Fragment key={c}>
             <SignFront code={c} base={base} />
             {/* printed straight after its front, so a two-sided print puts the key on the back */}
-            {backs && <SignBack className="print-only" />}
+            {backs && <Back className="print-only" />}
           </Fragment>
         ))}
       </div>
@@ -123,7 +155,7 @@ export default function Plots() {
         <section className="no-print" style={{ marginTop: 40 }}>
           <h2 className="h3">{t.backTitle}</h2>
           <p className="dim" style={{ margin: "8px 0 16px" }}>{t.backHint}</p>
-          <div className={`signs${white ? " white" : ""}`}><SignBack /></div>
+          <div className={`signs${white ? " white" : ""}`}><Back /></div>
         </section>
       )}
     </main>

@@ -1,4 +1,4 @@
-import { isCrew } from "@/lib/guard";
+import { crewMay, crewRole } from "@/lib/guard";
 import { deleteCheckout, getCheck, listCheckouts } from "@/lib/store";
 
 // Public, for the camper's own pass: whether a crew later checked this visit, and what they found.
@@ -13,7 +13,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const r = await deleteCheckout(id, req.headers.get("x-undo-token"), (await isCrew(req)));
+  const role = await crewRole(req);
+  const co = role === "judge" ? (await listCheckouts()).find((c) => c.id === id) : null;
+  const r = await deleteCheckout(id, req.headers.get("x-undo-token"), role === "crew" || (!!co && crewMay(role, co.plot)));
   if (r === "missing") return Response.json({ error: "missing" }, { status: 404 });
   if (r === "forbidden") return Response.json({ error: "forbidden" }, { status: 403 });
   return Response.json({ ok: true });

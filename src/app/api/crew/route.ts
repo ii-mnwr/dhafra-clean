@@ -1,4 +1,4 @@
-import { crewOk } from "@/lib/store";
+import { crewOk, judgeOk } from "@/lib/store";
 import { tooMany } from "@/lib/guard";
 
 export async function POST(req: Request) {
@@ -7,5 +7,9 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const b = await req.json().catch(() => null);
   await new Promise((r) => setTimeout(r, 300));
-  return crewOk(String(b?.code ?? "")) ? Response.json({ ok: true }) : Response.json({ ok: false }, { status: 401 });
+  const code = String(b?.code ?? "");
+  // The judges' code (if set) signs in to the demo plots only; the reply says so, so the page can show it.
+  if (crewOk(code)) return Response.json({ ok: true });
+  if (judgeOk(code)) return Response.json({ ok: true, judge: true });
+  return Response.json({ ok: false }, { status: 401 });
 }

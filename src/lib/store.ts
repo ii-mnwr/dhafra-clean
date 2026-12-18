@@ -212,6 +212,13 @@ export function crewOk(code: string | null) {
   return !!code && code.trim().toLowerCase() === want.toLowerCase();
 }
 
+// The judges' crew code (JUDGE_CREW_CODE). Unset means judges' crew sign-in is off. It opens the crew screens
+// for the demo plots only (see guard.ts); the real crew code always wins if both are the same.
+export function judgeOk(code: string | null) {
+  const want = process.env.JUDGE_CREW_CODE?.trim();
+  return !!want && !!code && code.trim().toLowerCase() === want.toLowerCase();
+}
+
 // Fixed-window counter: true while this key has made no more than `limit` calls in the current window.
 // One rule for both stores: Redis INCR with a TTL, or a map in this process.
 // How many times a limiter key was hit in the current window, without counting this look.

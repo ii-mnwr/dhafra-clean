@@ -1,11 +1,13 @@
 import { listPins, newId, newToken, normPlot, PIN_KINDS, readLatLng, savePin, type Pin, type PinKind } from "@/lib/store";
-import { crewOnly, isCrew, tooMany } from "@/lib/guard";
+import { crewOnly, crewRole, crewView, tooMany } from "@/lib/guard";
+import { isDemo } from "@/lib/areas";
 const pub = ({ token: _t, ...p }: Pin) => p;
 
 // Crew only: pins carry places. The public page shows counts from /api/stats.
 export async function GET(req: Request) {
-  if (!(await isCrew(req))) return crewOnly();
-  const pins = await listPins();
+  const role = await crewRole(req);
+  if (!role) return crewOnly();
+  const pins = crewView(role, await listPins());
   pins.sort((a, b) => b.t - a.t);
   return Response.json({ pins: pins.map(pub) }, { headers: { "cache-control": "no-store" } });
 }
@@ -22,7 +24,8 @@ export async function POST(req: Request) {
   // The same litter reported again (same kind, same plot or within ~40 m, still open, last 6 hours) is the same pin:
   // repeats and spam never pile up as separate stops on the crews' route.
   const near = (p: Pin) => (plot && p.plot === plot) || (loc && p.lat != null && p.lng != null && Math.abs(p.lat - loc.lat) < 0.0004 && Math.abs(p.lng - loc.lng) < 0.0004);
-  const dup = (await listPins()).find((p) => p.status === "open" && p.kind === kind && Date.now() - p.t < 6 * 3600 * 1000 && near(p));
+  // A demo pin and a real pin are never the same pin.
+  const dup = (await listPins()).find((p) => isDemo(p.plot) === isDemo(plot) && p.status === "open" && p.kind === kind && Date.now() - p.t < 6 * 3600 * 1000 && near(p));
   if (dup) return Response.json({ pin: pub(dup), duplicate: true }, { status: 200 });
   // New pins have their own cap per network, apart from the general write limit: 8 in 10 minutes. One phone can
   // report a few plots on a walk, but cannot fill the crews' route with stops (the judge made 22 from one IP).

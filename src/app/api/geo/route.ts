@@ -1,6 +1,6 @@
 import { listCheckins, listCheckouts, listChecks, listPins } from "@/lib/store";
 import { resolveCheckins, seasonOf, countsClean } from "@/lib/season";
-import { areaOf, FALLBACK_AREA } from "@/lib/areas";
+import { areaOf, FALLBACK_AREA, notDemo } from "@/lib/areas";
 
 // The open map feed: standard GeoJSON (RFC 7946) that any GIS can load by URL, such as ArcGIS Online
 // ("Add layer from URL"), QGIS or a municipal dashboard. Public and privacy-safe by construction:
@@ -17,7 +17,9 @@ const cors = { "access-control-allow-origin": "*", "cache-control": "public, max
 export async function GET(req: Request) {
   const q = Number(new URL(req.url).searchParams.get("season"));
   const season = Number.isInteger(q) && q > 2000 ? q : seasonOf(Date.now());
-  const [ins0, outs0, pins0, checks] = await Promise.all([listCheckins(), listCheckouts(), listPins(), listChecks()]);
+  const [ins1, outs1, pins1, checks1] = await Promise.all([listCheckins(), listCheckouts(), listPins(), listChecks()]);
+  // Judges' demo plots are never published.
+  const [ins0, outs0, pins0, checks] = [notDemo(ins1), notDemo(outs1), notDemo(pins1), notDemo(checks1)];
   const ins = ins0.filter((c) => seasonOf(c.t) === season);
   const outs = outs0.filter((c) => seasonOf(c.t) === season);
   const pins = pins0.filter((p) => seasonOf(p.t) === season);

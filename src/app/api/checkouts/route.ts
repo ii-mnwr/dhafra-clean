@@ -1,7 +1,8 @@
 import { addCheckout, getCheckin, listCheckins, listCheckouts, listChecks, newId, newToken, normPlot, readLatLng, type Checkout } from "@/lib/store";
-import { crewOnly, isCrew, tooMany } from "@/lib/guard";
+import { crewMay, crewOnly, crewRole, crewView, tooMany } from "@/lib/guard";
 import { MIN_STAY_MS } from "@/lib/constants";
 import { countsClean } from "@/lib/season";
+import { isDemo } from "@/lib/areas";
 
 const pub = ({ token: _t, ...c }: Checkout) => c;
 // What anyone may see about one plot: when it was last checked out, and whether it was stamped clean
@@ -10,10 +11,13 @@ const bare = (c: Checkout) => ({ t: c.t, plot: c.plot, clean: countsClean(c) });
 
 export async function GET(req: Request) {
   const plot = normPlot(new URL(req.url).searchParams.get("plot"));
-  const crew = await isCrew(req);
+  const role = await crewRole(req);
+  // Judges see the crew view of demo plots only; on a real plot they get what anyone gets.
+  const crew = role && (!plot || crewMay(role, plot)) ? role : null;
   if (!crew && !plot) return crewOnly();
   let list = await listCheckouts();
   if (plot) list = list.filter((c) => c.plot === plot).slice(0, 5);
+  else list = crewView(crew, list);
   if (!crew) return Response.json({ checkouts: list.map(bare) }, { headers: { "cache-control": "no-store" } });
   // Crews see their own checks next to each visit.
   const checks = new Map((await listChecks()).map((k) => [k.checkoutId, k]));
@@ -51,7 +55,8 @@ export async function POST(req: Request) {
     if (first) return Response.json({ checkout: pub(first), token: first.token, repeat: true }, { status: 200 });
   }
   const recent = !ci && clean && (await listCheckins()).some((x) => x.plot === plot && x.t <= t && t - x.t < MIN_STAY_MS);
-  const early = clean && ((!!ci && t - ci.t < MIN_STAY_MS) || recent);
+  // Judges' demo plots skip the minimum stay, so a judge sees a stamp at once (demo plots never count anyway).
+  const early = clean && !isDemo(plot) && ((!!ci && t - ci.t < MIN_STAY_MS) || recent);
   const c: Checkout = {
     id: newId(),
     t,

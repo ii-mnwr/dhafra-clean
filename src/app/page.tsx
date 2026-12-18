@@ -149,6 +149,9 @@ export default function Landing() {
         </div>
       </header>
 
+      {/* Why the page exists, said once before the drawing: the sweep below starts empty, the problem does not. */}
+      <div className="lm-why"><p className="w">{L.why}</p></div>
+
       {/* The dune drawn from its own survey; the two scripts composed on either side of the crest. */}
       <section className="lm-hero">
         <div className="lm-sheet">

@@ -27,6 +27,8 @@ export const LANDING = {
     night: "FESTIVAL NIGHT {n} OF {total}",
     season: "FESTIVAL 11 DEC 2026 – 2 JAN 2027",
     sunset: "SUNSET {t}",
+    // The problem, in one line, before the drawing (sources: docs/evidence-camp-litter.md; WAM for the 700,000+).
+    why: "The last Liwa festival drew more than 700,000 visitors. When camps are struck, litter is left in the sand, found later by crews searching for it.",
     sheetAlt: "Tal Moreeb drawn from its elevation data as illuminated contours",
     crest: "Crest · {m} m",
     crestSub: "above sea level",
@@ -67,6 +69,7 @@ export const LANDING = {
     night: "ليلة المهرجان {n} من {total}",
     season: "المهرجان من ١١ ديسمبر ٢٠٢٦ إلى ٢ يناير ٢٠٢٧",
     sunset: "الغروب {t}",
+    why: "استقبل مهرجان ليوا في دورته الماضية أكثر من ٧٠٠ ألف زائر. وعند فكّ المخيمات تبقى المخلفات في الرمال، فلا تجدها الفرق إلا لاحقاً بالبحث عنها.",
     sheetAlt: "تل مرعب مرسوماً من بيانات ارتفاعه بخطوط كنتور مضاءة",
     crest: "القمة، {m} م",
     crestSub: "فوق سطح البحر",

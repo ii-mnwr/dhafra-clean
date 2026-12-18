@@ -519,6 +519,9 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 
 /* the hero: the dune drawn from its own survey (Tanaka's illuminated contours), the scripts either side of the crest.
    The crest of the drawing (pixel 710.6, 718.0) sits at 58% / 46% of the band (50% / 54% on a phone). */
+.lm-why { border-bottom: 1px solid var(--rule); }
+.lm-why p { margin: 0 auto; padding-block: 12px 14px; font: 400 16px/1.5 var(--f); color: var(--goat); text-wrap: pretty; }
+.lm[lang="ar"] .lm-why p { font: 400 17px/1.7 var(--a); }
 .lm-hero { position: relative; height: 720px; overflow: hidden; border-bottom: 1px solid var(--rule); direction: ltr; }
 @container (max-width: 700px) { .lm-hero { height: 640px; } }
 /* --sw is the drawing's width: native 1280 on a phone, enlarged on wider screens so it always covers the band */

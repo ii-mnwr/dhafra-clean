@@ -325,6 +325,11 @@ export default function PlotPage() {
           <>
             <h1 className="d1 code-xl" dir="ltr" style={{ margin: "32px 0 0", textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
             <p style={{ fontSize: lang === "ar" ? 24 : 20, margin: "8px 0 0" }}>{fill(t.yourPlot, { area })}</p>
+            {/* Someone opening a link with no sign in front of them needs the story first (testers, 18 Dec). */}
+            <div className="about-plot" style={{ marginTop: 20 }}>
+              <p className="k" style={{ margin: 0, fontWeight: 650 }}>{t.aboutK}</p>
+              <p style={{ margin: "4px 0 0", fontSize: lang === "ar" ? 17 : 15, lineHeight: 1.55 }}>{t.aboutLine}</p>
+            </div>
             {note && <p className="note" role="status">{note}</p>}
             {leftRecently && (
               <p className="note" role="status">
@@ -362,6 +367,9 @@ export default function PlotPage() {
             {pass?.inPending && <p className="note" role="status">{held === "busy" ? t.busyCheckin : t.offlineCheckin}</p>}
             {sentNow && !pass?.inPending && <p className="note" role="status">{t.sentCheckin}</p>}
             {err && <p className="err" role="alert">{err}</p>}
+            {/* The way to the leaving screen is a button here too, not only "scan the sign again" (testers had no sign). */}
+            <p className="k" style={{ margin: "20px 0 0", fontWeight: 650 }}>{t.nextK}</p>
+            <button className="btn quiet" style={{ marginTop: 8 }} onClick={() => { setNote(""); setChecks([false, false, false]); setMode("leave"); }}>{t.leaveNowBtn}</button>
             <button className="lnk" onClick={undoCheckin}>{t.undoCheckin}</button>
           </>
         )}
@@ -380,6 +388,7 @@ export default function PlotPage() {
       </div>
       {note && !stamped && <p className="note" role="status">{note}</p>}
       {prevStamp && !stamped && <p className="note" role="status">{fill(t.alreadyStamped, { when: fmtAgo(prevStamp.t, lang) })}</p>}
+      {!stamped && <h2 style={{ margin: "16px 0 0", fontSize: lang === "ar" ? 20 : 18, lineHeight: 1.4, fontWeight: 650 }}>{fill(t.leaveHead, { plot })}</h2>}
       <div style={{ marginTop: 12 }} role="group" aria-label={t.stampIt}>
         {qs.map((q, i) => (
           <button key={i} className="chk" role="checkbox" aria-checked={checks[i]} onClick={() => tick(i)} disabled={stamped}>

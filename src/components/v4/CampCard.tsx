@@ -104,8 +104,9 @@ function useFit(maxW: number, deps: unknown[]) {
       const t = el.current;
       if (!t) return;
       let fs = Number(t.dataset.fs);
+      const min = Math.min(12, fs * 0.6);
       t.setAttribute("font-size", String(fs));
-      while (fs > 12 && t.getBBox().width > maxW) t.setAttribute("font-size", String(--fs));
+      while (fs - 0.5 >= min && t.getBBox().width > maxW) t.setAttribute("font-size", String((fs -= 0.5)));
     };
     run();
     // Measure again once the web fonts are in (the fallback font has other widths).
@@ -117,6 +118,7 @@ function useFit(maxW: number, deps: unknown[]) {
 
 export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; format: CardFormat }>(function CampCard({ d, lang, format }, ref) {
   const fit = useFit(format === "story" ? 260 : 268, [d.name, d.plot, lang, format]);
+  const fit2 = useFit(format === "story" ? 260 : 268, [d.serial, d.test, lang, format]);
   const ar = lang === "ar";
   const t = DICTS[lang];
   const W = 300, H = format === "story" ? 533.333 : 300;
@@ -172,7 +174,7 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
             <text x={X(16)} y={148 + i * 26} textAnchor="start" style={{ fontFamily: M }} fontSize={ar ? 12 : 11} fontWeight="600" fill={C.goat}>{v}</text>
           </g>
         ))}
-        <text x={X(16)} y={250} textAnchor="start" style={{ fontFamily: M }} fontSize={ar ? 10.5 : 9.5} fontWeight="600" fill={C.goat}>{line2}</text>
+        <text ref={fit2} data-fs={ar ? 10.5 : 9.5} x={X(16)} y={250} textAnchor="start" style={{ fontFamily: M }} fontSize={ar ? 10.5 : 9.5} fontWeight="600" fill={C.goat}>{line2}</text>
         {weave(16, 258, 140)}
         <g transform={`translate(0 ${H - 14})`}><SaduBand w={W} h={14} /></g>
       </svg>
@@ -206,7 +208,7 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
           );
         })}
         <line x1="20" x2="280" y1="38" y2="38" stroke={C.rule} />
-        <text x={X(20)} y={56} textAnchor="start" style={{ fontFamily: M }} fontSize={ar ? 12 : 11} fontWeight="600" fill={C.goat}>{line2}</text>
+        <text ref={fit2} data-fs={ar ? 12 : 11} x={X(20)} y={56} textAnchor="start" style={{ fontFamily: M }} fontSize={ar ? 12 : 11} fontWeight="600" fill={C.goat}>{line2}</text>
         {weave(20, 66, 200)}
       </g>
       <line x1="20" x2="280" y1="481" y2="481" stroke={C.rule} />

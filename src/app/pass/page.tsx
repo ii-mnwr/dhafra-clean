@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OUTBOX_EVENT } from "@/lib/outbox";
 import { touchNow, useMounted, useNow } from "@/lib/hooks";
-import { AppFoot, TopBar } from "@/components/TopBar";
+import { AppFoot, PageWhy, TopBar, TryLink } from "@/components/TopBar";
 import { Pass } from "@/components/v4/Pass";
 import { Tilt } from "@/components/v4/Tilt";
 import { useI18n, fill } from "@/lib/i18n";
@@ -91,6 +91,7 @@ export default function Wallet() {
     <main className="screen">
       <TopBar home />
       <h1 className="d1" style={{ fontSize: 56, margin: "16px 0 0" }}>{t.myPasses}</h1>
+      <PageWhy>{t.passWhy}</PageWhy>
       {msg && <p className="note" role="status">{msg}</p>}
       {pins.list.length > 0 && (
         <section aria-label={t.pinsH} style={{ marginTop: 24 }}>
@@ -118,6 +119,7 @@ export default function Wallet() {
         <div style={{ marginTop: 24 }}>
           <p style={{ fontSize: 20, margin: 0 }}>{t.walletEmpty}</p>
           <p className="dim" style={{ margin: "8px 0 0" }}>{t.walletEmptyHint}</p>
+          <div style={{ marginTop: 24 }}><TryLink /></div>
         </div>
       )}
       <div style={{ display: "grid", gap: 40, marginTop: 24 }}>

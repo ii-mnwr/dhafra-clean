@@ -15,25 +15,33 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
   const ar = lang === "ar";
   const t = DICTS[lang];
   const X = (x: number) => (ar ? 300 - x : x);
-  const start = ar ? "end" : "start";
-  const end = ar ? "start" : "end";
+  // The card sets its own direction (below), so "start" is the reading edge in both scripts: the right edge for
+  // Arabic. It must not inherit the page's dir="rtl", or the preview and the saved image disagree.
+  const start = "start";
+  const end = "end";
+  // Latin-only lines (the plot code, the web address) are drawn left to right, so their anchors are physical.
+  const ltrStart = ar ? "end" : "start";
+  const ltrEnd = ar ? "start" : "end";
   const F = ar ? "var(--a)" : "var(--f)";
   const M = ar ? "var(--a)" : "var(--m)";
   const yr = (y: number) => (ar ? fmtNum(y, "ar").replace(/٬/g, "") : String(y));
   const rows = [...v.past, v.season];
-  const cardY = ar ? 152 : 172;
+  const cardY = 172;
   const cardH = 150 + rows.length * 16 + 8;
   const sub = [v.area, v.people ? fmtParty(v.people, lang) : null].filter(Boolean).join(sep(lang));
   const out = v.outAt ?? Date.now();
   return (
-    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 533.333" width="300" height="533" role="img" aria-label={ar ? `تركنا تل مرعب نظيفاً، ${v.plot}` : `We left Moreeb clean, ${v.plot}`}>
+    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 533.333" width="300" height="533" direction={ar ? "rtl" : "ltr"} role="img" aria-label={ar ? `تركنا تل مرعب نظيفاً، ${v.plot}` : `We left Moreeb clean, ${v.plot}`}>
       <rect width="300" height="533.333" fill={C.crest} />
       <SaduBand w={300} h={32} />
       <text x={X(20)} y={60} textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 14 : 12} fill={C.goat}>
         {ar ? `ليوا ${yr(v.season)}، تل مرعب` : `Liwa ${v.season} · Tal Moreeb`}
       </text>
       {ar ? (
-        <text x={X(20)} y={116} textAnchor={start} style={{ fontFamily: F }} fontWeight="700" fontSize="36" fill={C.goat}>تركنا تل مرعب نظيفاً.</text>
+        <text textAnchor={start} style={{ fontFamily: F }} fontWeight="700" fontSize="38" fill={C.goat}>
+          <tspan x={X(20)} y={106}>تركنا تل مرعب</tspan>
+          <tspan x={X(20)} y={150}>نظيفاً.</tspan>
+        </text>
       ) : (
         <text style={{ fontFamily: F, fontStretch: "68%" }} fontWeight="850" fontSize="46" fill={C.goat} letterSpacing="-0.7">
           <tspan x={20} y={110}>We left Moreeb</tspan>
@@ -45,7 +53,7 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
         <text x={ar ? 240 : 12} y="20" textAnchor={start} style={{ fontFamily: M }} fontSize={ar ? 12 : 11} fill={C.goat}>{t.plotPass}</text>
         <text x={ar ? 12 : 240} y="20" textAnchor={end} style={{ fontFamily: M }} fontSize={ar ? 12 : 11} fill={C.goat}>{fill(t.liwa, { y: yr(v.season) })}</text>
         {Array.from({ length: 42 }, (_, i) => <circle key={i} cx={3 + i * 6} cy="32" r="1.6" fill={C.crest} />)}
-        <text x={ar ? 240 : 12} y="88" textAnchor={start} direction="ltr" style={{ fontFamily: "var(--f)", fontStretch: "66%" }} fontWeight="850" fontSize="60" letterSpacing="-1.2" fill={C.goat}>
+        <text x={ar ? 240 : 12} y="88" textAnchor={ltrStart} direction="ltr" style={{ fontFamily: "var(--f)", fontStretch: "66%" }} fontWeight="850" fontSize="60" letterSpacing="-1.2" fill={C.goat}>
           {v.plot}
         </text>
         <text x={ar ? 240 : 12} y="110" textAnchor={start} style={{ fontFamily: ar ? "var(--a)" : "var(--f)" }} fontSize={ar ? 14 : 13} fill={C.goat}>{sub}</text>
@@ -67,8 +75,13 @@ export const ShareCard = forwardRef<SVGSVGElement, { v: PassView; lang: Lang; ex
       {example && (
         <text x={X(20)} y={cardY + cardH + 52} textAnchor={start} style={{ fontFamily: F }} fontSize="12" fill={C.dim}>{ar ? "مثال" : "Example"}</text>
       )}
+      <text x={X(20)} y="452" textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 13 : 12} fill={C.goat}>
+        <tspan x={X(20)} dy="0">{t.cardWhat1}</tspan>
+        <tspan x={X(20)} dy={ar ? 19 : 16}>{t.cardWhat2}</tspan>
+      </text>
+      <line x1="20" x2="280" y1="481" y2="481" stroke={C.rule} />
       <text x={X(20)} y="496" textAnchor={start} style={{ fontFamily: F }} fontSize={ar ? 13 : 12} fill={C.goat}>{ar ? "تل مرعب، ليوا" : "Tal Moreeb, Liwa"}</text>
-      <text x={X(280)} y="496" textAnchor={end} direction="ltr" style={{ fontFamily: "var(--m)" }} fontSize="11" fill={C.goat}>{SHARE_URL}</text>
+      <text x={X(280)} y="496" textAnchor={ltrEnd} direction="ltr" style={{ fontFamily: "var(--m)" }} fontSize="11" fill={C.goat}>{SHARE_URL}</text>
       <g transform="translate(0 509.333)"><SaduBand w={300} h={24} /></g>
     </svg>
   );

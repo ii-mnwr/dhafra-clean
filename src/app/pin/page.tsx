@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AppFoot, TopBar } from "@/components/TopBar";
+import { AppFoot, PageWhy, TopBar } from "@/components/TopBar";
 import { Picto } from "@/components/v4/Picto";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, send as sendJson, type Checkout, type Pin } from "@/lib/api";
@@ -130,6 +130,7 @@ function PinForm() {
     <>
       {urlPlot && <p className="dim" style={{ margin: "16px 0 0" }}><span dir="ltr" className="mono">{urlPlot}</span></p>}
       <h1 className="d1" style={{ fontSize: 56, margin: "8px 0 0" }}>{t.pinTitle}</h1>
+      <PageWhy>{t.pinWhy}</PageWhy>
       {state === "undone" && <p className="note" role="status">{t.undone}</p>}
       <span className="field" id="kind">{t.whatIsIt}</span>
       <div className="kinds" role="group" aria-labelledby="kind">

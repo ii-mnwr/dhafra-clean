@@ -13,7 +13,7 @@ export const AREAS: Area[] = [
 // Judges' demo plots: real codes that scan, check in, stamp, pin and walk like any other, but are stored apart in
 // effect: no public number (/api/stats, the sweep, the area figures, /api/geo) and no real crew list ever counts
 // them. They are not in AREAS, so the register and its total stay the printed plots only.
-export const DEMO: Area = { prefix: "TM", from: 900, to: 949, en: "Judges' demo plot · not counted", ar: "قطعة تجريبية للحكّام · لا تُحتسب" };
+export const DEMO: Area = { prefix: "TM", from: 900, to: 949, en: "Test plot · never counted", ar: "موقع تجريبي، لا يُحتسب" };
 export const isDemo = (plot: string | null | undefined) => {
   const m = /^([A-Z]+)-?(\d+)$/.exec(String(plot ?? ""));
   return !!m && m[1] === DEMO.prefix && +m[2] >= DEMO.from && +m[2] <= DEMO.to;

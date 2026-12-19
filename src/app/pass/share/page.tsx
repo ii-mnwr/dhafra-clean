@@ -2,7 +2,8 @@
 import { Suspense, useRef, useState } from "react";
 import { useMounted } from "@/lib/hooks";
 import { useSearchParams } from "next/navigation";
-import { TopBar } from "@/components/TopBar";
+import Link from "next/link";
+import { PageWhy, TopBar, TryLink } from "@/components/TopBar";
 import { ShareCard, shareCardPng } from "@/components/v4/ShareCard";
 import { useI18n } from "@/lib/i18n";
 import { cleanSeasons, getPass, readPasses, type Pass } from "@/lib/passes";
@@ -22,7 +23,25 @@ function Share() {
   const cardLang = cl ?? lang;
 
   if (p === undefined) return null;
-  if (!p || !p.outAt || !p.clean) return <p className="note" style={{ marginTop: 24 }}>{t.noStampYet}</p>;
+  // Opened with no stamped pass on this phone: most often a friend's link, so say what this is and where to go.
+  if (!p)
+    return (
+      <>
+        <PageWhy k={t.shareColdK} style={{ marginTop: 24 }}>{t.shareCold}</PageWhy>
+        <div style={{ marginTop: "auto", paddingTop: 32, display: "grid", gap: 12 }}>
+          <Link className="btn" href="/">{t.howBtn}</Link>
+          <div><TryLink /></div>
+        </div>
+      </>
+    );
+  // This phone's own pass, not stamped yet: the way to stamp it.
+  if (!p.outAt || !p.clean)
+    return (
+      <>
+        <p className="note" style={{ marginTop: 24 }}>{t.noStampYet}</p>
+        <div style={{ marginTop: "auto", paddingTop: 32 }}><Link className="btn" href={`/p/${p.plot}`}>{t.openPassBtn}</Link></div>
+      </>
+    );
 
   async function go() {
     if (!ref.current) return;
@@ -54,10 +73,11 @@ function Share() {
   const canFiles = typeof navigator !== "undefined" && !!navigator.canShare;
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "8px 0 0", fontWeight: 600 }}>
-        <span>{t.shareTitle}</span>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, margin: "8px 0 0", fontWeight: 600 }}>
+        <h1 style={{ margin: 0, font: "inherit", fontSize: lang === "ar" ? 20 : 18 }}>{t.shareTitle}</h1>
         <span className="mono dim" dir="ltr">{p.plot}</span>
       </div>
+      <PageWhy style={{ marginTop: 8, marginBottom: 8 }}>{t.shareWhy}</PageWhy>
       <div className="sharebox"><ShareCard ref={ref} v={v} lang={cardLang} /></div>
       <div style={{ marginTop: "auto", paddingTop: 24 }}>
         <div className="seg" role="group" aria-label="Language" style={{ marginBottom: 12 }}>

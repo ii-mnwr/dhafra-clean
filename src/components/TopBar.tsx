@@ -46,3 +46,27 @@ export function AppFoot() {
     </footer>
   );
 }
+
+// Why this screen exists, said once near the top for whoever opens it cold (a link from a friend, a judge, a
+// tester at home with no sign). The same quiet block the plot page uses for "What this is".
+export function PageWhy({ k, children, style }: { k?: string; children: ReactNode; style?: React.CSSProperties }) {
+  const { lang } = useI18n();
+  return (
+    <div className="about-plot" style={{ marginTop: 12, ...style }}>
+      {k && <p className="k" style={{ margin: 0, fontWeight: 650 }}>{k}</p>}
+      <p style={{ margin: k ? "4px 0 0" : 0, fontSize: lang === "ar" ? 17 : 15, lineHeight: 1.55 }}>{children}</p>
+    </div>
+  );
+}
+
+// The open door for anyone without a sign in front of them: a test plot that works like a real one and never counts.
+export const TRY_PLOT = "TM-901";
+export function TryLink({ quiet = true }: { quiet?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Link className={`btn${quiet ? " quiet" : ""}`} href={`/p/${TRY_PLOT}`}>{t.tryBtn}</Link>
+      <p className="dim" style={{ textAlign: "center", margin: "8px 0 0" }}>{t.tryHint}</p>
+    </>
+  );
+}

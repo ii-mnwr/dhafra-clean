@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useState } from "react";
 import { useMounted } from "@/lib/hooks";
-import { TopBar } from "@/components/TopBar";
+import { PageWhy, TopBar } from "@/components/TopBar";
 import { Qr } from "@/components/v4/Qr";
 import { DICTS, fill, useI18n } from "@/lib/i18n";
 import { areaOf, canonPlot, registerRanges } from "@/lib/areas";
@@ -122,6 +122,7 @@ export default function Plots() {
       <div className="no-print">
         <TopBar home />
         <h1 className="d1" style={{ fontSize: 56, margin: "8px 0 0" }}>{t.printTitle}</h1>
+        <PageWhy style={{ maxWidth: 640 }}>{t.plotsWhy}</PageWhy>
         <p className="dim" style={{ margin: "8px 0 0" }}>{t.printHint}</p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", margin: "16px 0 24px" }}>
           <label className="small">{t.prefix}<input className="in" value={prefix} onChange={(e) => setPrefix(e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 6))} style={{ width: 104, display: "block" }} dir="ltr" /></label>

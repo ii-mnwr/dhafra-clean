@@ -2,7 +2,8 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { useMounted, useNow } from "@/lib/hooks";
-import { TopBar } from "@/components/TopBar";
+import Link from "next/link";
+import { PageWhy, TopBar } from "@/components/TopBar";
 import { Picto } from "@/components/v4/Picto";
 import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
@@ -282,6 +283,12 @@ export default function Crew() {
         {saved && !judge && <span className="bagsday">{fill(t.bagsToday, { n: fmtNum(stats.data?.ledger.bagsToday ?? 0, lang) })}</span>}
         {saved && <button className="clr plain" onClick={signOut}>{t.signOut}</button>}
       </div>
+      {!saved && (
+        <div style={{ maxWidth: 480, marginBottom: 16 }}>
+          <PageWhy style={{ marginTop: 0 }}>{t.crewWhy}</PageWhy>
+          <p className="dim" style={{ margin: "8px 0 0" }}><Link href="/" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>{t.crewNotCamper}</Link></p>
+        </div>
+      )}
       {!saved && (
         <form onSubmit={signIn} style={{ marginBottom: 16, maxWidth: 480 }}>
           <label className="field" htmlFor="cc" style={{ marginTop: 0 }}>{t.crewCode}</label>

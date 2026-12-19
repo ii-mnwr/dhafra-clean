@@ -529,6 +529,9 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 .lm-why { border-bottom: 1px solid var(--rule); }
 .lm-why p { margin: 0 auto; padding-block: 12px 14px; font: 400 16px/1.5 var(--f); color: var(--goat); text-wrap: pretty; }
 .lm[lang="ar"] .lm-why p { font: 400 17px/1.7 var(--a); }
+.lm-why .lm-who { padding-top: 0; }
+.lm-why .lm-who b { font-weight: 600; }
+.lm-why .lm-who a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .lm-hero { position: relative; height: 720px; overflow: hidden; border-bottom: 1px solid var(--rule); direction: ltr; }
 @container (max-width: 700px) { .lm-hero { height: 640px; } }
 /* --sw is the drawing's width: native 1280 on a phone, enlarged on wider screens so it always covers the band */

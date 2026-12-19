@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppFoot, TopBar } from "@/components/TopBar";
+import { AppFoot, TopBar, TryLink } from "@/components/TopBar";
 import { Pass, type PassView } from "@/components/v4/Pass";
 import { Picto } from "@/components/v4/Picto";
 import { Stamp } from "@/components/v4/Stamp";
@@ -47,6 +47,7 @@ function BadPlot() {
         <input id="code" className="in code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="TM-014" dir="ltr" autoCapitalize="characters" autoComplete="off" />
         <button className="btn" style={{ marginTop: 16 }} disabled={!ok}>{t.go}</button>
       </form>
+      <div style={{ marginTop: 24 }}><TryLink /></div>
       <div style={{ marginTop: "auto" }}><AppFoot /></div>
     </main>
   );

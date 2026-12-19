@@ -93,7 +93,7 @@ export async function undoStamp(p: Pass): Promise<Pass | null | false> {
     removePass(p.id);
     return null;
   }
-  const open: Pass = { ...p, outAt: undefined, clean: undefined, early: undefined, checkoutId: undefined, checkoutToken: undefined, pending: undefined };
+  const open: Pass = { ...p, outAt: undefined, clean: undefined, early: undefined, checkoutId: undefined, checkoutToken: undefined, pending: undefined, serial: undefined, reward: undefined };
   savePass(open);
   return open;
 }

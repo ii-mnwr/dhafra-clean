@@ -17,6 +17,9 @@ export type PassView = {
   crewChecked?: boolean; // a crew went back after this camp left and found the plot clean
   early?: boolean; // stamped too soon after arriving: not counted
   crewNot?: boolean; // a crew went back and found litter: the camper is told, plainly, once
+  name?: string; // what the camp is called (r8): the pass is theirs, not the same print for everyone
+  serial?: number; // "Clean camp No. N", issued with a counted stamp
+  test?: boolean; // a test plot: the serial is from the test series and says so
 };
 
 function Fibre() {
@@ -84,7 +87,7 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
     <div className={`pass${compact ? " compact" : ""}${stamped && animate ? " pressing" : ""}`} lang={lang} dir={ar ? "rtl" : "ltr"}>
       <div className="pbg" aria-hidden="true"><Fibre /></div>
       <div className="ph">
-        <span>{t.plotPass}</span>
+        <span className="pname"><bdi>{v.name || t.plotPass}</bdi></span>
         <span>{fill(t.liwa, { y: yr(v.season) })}</span>
       </div>
       <Perf />
@@ -143,6 +146,9 @@ export function Pass({ v, lang, animate = false, compact = false }: { v: PassVie
           </div>
         </div>
       </div>
+      {stamped && v.serial && (
+        <div className="pserial">{v.test ? `${fill(t.cardSerial, { n: (ar ? fmtNum(v.serial, "ar") : String(v.serial).padStart(4, "0")) })} · ${t.cardTest}` : fill(t.cardSerial, { n: ar ? fmtNum(v.serial, "ar") : String(v.serial).padStart(4, "0") })}</div>
+      )}
       {v.crewNot && stamped && <p className="crewnot" role="status">{t.crewNot}</p>}
       {v.crewChecked && stamped && (
         <div className="crewok">

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppFoot, TopBar, TryLink } from "@/components/TopBar";
+import { AppFoot, PageWhy, TopBar, TryLink } from "@/components/TopBar";
 import { Pass, type PassView } from "@/components/v4/Pass";
 import { Picto } from "@/components/v4/Picto";
 import { Stamp } from "@/components/v4/Stamp";
@@ -20,14 +20,33 @@ import { hapticOnContact } from "@/lib/motion";
 import { Tilt } from "@/components/v4/Tilt";
 import { TracksMap } from "@/components/v4/TracksMap";
 import { safePlot } from "@/lib/time";
+import { campAuth, campName, refreshCamp, downloadIcs, editCamp, leaveTime, openCamp, passLink, readCamp, useCamp, waLink, type MyCamp } from "@/lib/camp-client";
+import { fmtParty } from "@/lib/fmt";
+import { isDemo } from "@/lib/areas";
 
-type Mode = "loading" | "arrive" | "arrived" | "leave" | "stamped" | "done";
+type Mode = "loading" | "arrive" | "ask" | "arrived" | "leave" | "stamped" | "done";
+type Ask = "name" | "people" | "phone";
 
 // Sentence case for a short label reused as a line ("stamped too soon" -> "Stamped too soon"); Arabic is unchanged.
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const Tick = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>
 );
+
+// The pilot reward, said honestly: shown only where a reward is shown at all (a test plot, or REWARDS_LIVE on the
+// server, which only then sends the code). One entry for the stamp, one for each camp this camp brought.
+function Reward({ code, brought }: { code?: string; brought: number }) {
+  const { t, lang } = useI18n();
+  if (!code) return null;
+  return (
+    <div className="reward" role="note">
+      <p className="rk">{t.rewardK}</p>
+      <p className="rl">{t.rewardLine}</p>
+      <p className="rc" dir="ltr">{code}</p>
+      <p className="re">{fill(t.rewardEntries, { n: fmtNum(1 + brought, lang) })}</p>
+    </div>
+  );
+}
 
 function BadPlot() {
   const { t } = useI18n();
@@ -69,11 +88,30 @@ export default function PlotPage() {
   const mode: Mode = modeState ?? (!mounted ? "loading" : stored || wantLeave ? "leave" : "arrive");
   const past = useMemo(() => (mounted && plot ? cleanSeasons(plot) : []), [mounted, plot]);
   const [people, setPeople] = useState(4);
+  const camp = useCamp();
+  // The arrival conversation: which questions are left, and where we are in them.
+  const [asks, setAsks] = useState<Ask[]>([]);
+  const [askI, setAskI] = useState(0);
+  const [nameIn, setNameIn] = useState("");
+  const [showIn, setShowIn] = useState(false);
+  const [phoneIn, setPhoneIn] = useState("");
+  const [askErr, setAskErr] = useState("");
+  const [welcome, setWelcome] = useState("");
+  // Leaving: one question at a time.
+  const [qi, setQi] = useState(0);
+  const [notYet, setNotYet] = useState(false);
+  const [when, setWhen] = useState<"tonight" | "tomorrow" | "pick">("tonight");
+  const [day, setDay] = useState("");
+  const [cfg, setCfg] = useState<{ phone: boolean; rewardsLive: boolean } | null>(null);
+  useEffect(() => {
+    let off = false;
+    fetch("/api/config", { cache: "no-store" }).then((r) => r.json()).then((d) => { if (!off) setCfg(d); }).catch(() => {});
+    return () => { off = true; };
+  }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const [checks, setChecks] = useState([false, false, false]);
-  const [nudge, setNudge] = useState(false);
   const [prevStamp, setPrevStamp] = useState<Checkout | null>(null);
   const [early, setEarly] = useState(false);
   // The server already held a stamp for this check-in: it sent that first stamp back, and that is the one that counts.
@@ -82,6 +120,8 @@ export default function PlotPage() {
   const [held, setHeld] = useState<"offline" | "busy" | null>(null);
   // The local norm on the Done screen: said in words, only when the area's week was mostly clean.
   const [norm, setNorm] = useState(false);
+  // The camp's seasons and invites, fresh from the server once the stamp is in.
+  useEffect(() => { if (mode === "done") void refreshCamp(); }, [mode]);
   useEffect(() => {
     if (mode !== "done" || !plot) return;
     let off = false;
@@ -138,31 +178,98 @@ export default function PlotPage() {
     clean: pass?.clean,
     early: pass?.early,
     past: past.filter((y) => y !== season),
+    name: camp?.name || undefined,
+    serial: pass?.serial,
+    test: isDemo(plot),
   };
+  const nameOf = (c: MyCamp | null) => campName(c, plot!, t.campDefault);
 
+  // One tap: the camp (made now if this phone has none, nameless until they say) and the check-in.
   async function checkIn() {
     setBusy(true);
     setErr("");
+    let c = readCamp();
+    const fresh = !c;
+    if (!c) { const r = await openCamp({}); if (r.ok) c = r.camp; }
     const l = await maybeLocation(4000);
-    const body = { plot, people, ...(l ?? {}) };
+    const ppl = c?.people;
+    const body = { plot, ...(ppl ? { people: ppl } : {}), ...campAuth(), ...(l ?? {}) };
     const r = await send<{ checkin: Checkin; token: string }>("/api/checkins", body);
     setBusy(false);
     let p: PassRec;
     if (r.ok) {
       const d = r.data;
-      p = { ...newPass(plot!, d.checkin.t), people, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token, ...(l ? { at: l } : {}) };
+      p = { ...newPass(plot!, d.checkin.t), people: ppl, inAt: d.checkin.t, checkinId: d.checkin.id, checkinToken: d.token, ...(l ? { at: l } : {}) };
       setHeld(null);
     } else if (r.why === "offline" || r.why === "busy") {
       // No signal, or the network is busy (too many sends): the check-in waits on this phone with its own time
       // and goes out by itself; nothing is lost.
       const now = Date.now();
-      p = { ...newPass(plot!, now), people, inAt: now, inPending: true, ...(l ? { at: l } : {}) };
+      p = { ...newPass(plot!, now), people: ppl, inAt: now, inPending: true, ...(l ? { at: l } : {}) };
       queue("/api/checkins", body, p.id);
       setHeld(r.why);
     } else return setErr(t.failed);
     savePass(p);
     setPass(p);
-    setMode("arrived");
+    // Then the conversation, only what this camp has not told us yet; every question can be skipped.
+    const q: Ask[] = [];
+    if (fresh || !c?.name) q.push("name");
+    if (!ppl) q.push("people");
+    if (c && !c.hasPhone && cfg?.phone) q.push("phone");
+    setNameIn(c?.name ?? "");
+    setShowIn(!!c?.show);
+    setPeople(ppl ?? 4);
+    setAsks(q);
+    setAskI(0);
+    setAskErr("");
+    setWelcome("");
+    setMode(q.length && c ? "ask" : "arrived");
+  }
+
+  function nextAsk() {
+    setAskErr("");
+    if (askI + 1 < asks.length) setAskI(askI + 1);
+    else setMode("arrived");
+  }
+
+  async function answer(kind: Ask) {
+    setBusy(true);
+    setAskErr("");
+    try {
+      if (kind === "name") {
+        const r = await editCamp({ name: nameIn, show: showIn });
+        if (!r.ok && r.why === "offline") return setAskErr(t.failed);
+      } else if (kind === "people") {
+        await editCamp({ people });
+        const cur = pass && getPass(pass.id);
+        if (cur) {
+          if (cur.checkinId && cur.checkinToken)
+            await fetch(`/api/checkins/${cur.checkinId}`, { method: "PATCH", headers: { "content-type": "application/json", "x-undo-token": cur.checkinToken }, body: JSON.stringify({ people }) }).catch(() => null);
+          const next = { ...cur, people };
+          savePass(next);
+          setPass(next);
+        }
+      } else {
+        if (!phoneIn.trim()) return nextAsk();
+        const r = await editCamp({ phone: phoneIn });
+        if (!r.ok && r.why === "phone") return setAskErr(t.phoneBad);
+        if (!r.ok && r.why === "taken") {
+          // This number already has a camp (an earlier night or season): this phone joins that camp, and the empty
+          // one made by the tap a moment ago is removed. The stamp will carry the remembered camp.
+          const temp = readCamp();
+          const back = await openCamp({ phone: phoneIn });
+          if (!back.ok) return setAskErr(back.why === "phone" ? t.phoneBad : t.failed);
+          if (temp && temp.id !== back.camp.id && !temp.stamps.length)
+            await fetch("/api/camps", { method: "DELETE", headers: { "x-camp-id": temp.id, "x-camp-token": temp.token } }).catch(() => null);
+          // A name typed just now wins over an empty remembered one.
+          if (!back.camp.name && temp?.name) await editCamp({ name: temp.name, show: temp.show });
+          setWelcome(fill(t.readyBack, { name: back.camp.name || temp?.name || nameOf(null) }));
+        } else if (!r.ok) return setAskErr(t.failed);
+      }
+      nextAsk();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function undoCheckin() {
@@ -175,23 +282,12 @@ export default function PlotPage() {
     } else setErr(t.failed);
   }
 
-  function tick(i: number) {
-    // Ask for the location early, while the camper is still ticking, so the stamp is instant.
-    if (!loc.current) loc.current = getLocation().catch(() => null);
-    setNudge(false);
-    setChecks((c) => c.map((v, j) => (j === i ? !v : v)));
-  }
-
   async function stampIt() {
-    if (!checks.every(Boolean)) {
-      setNudge(true);
-      return;
-    }
     setBusy(true);
     setErr("");
     setSentNow(false);
     const l = await Promise.race([loc.current ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
-    const body = { plot, clean: true, checkinId: pass?.checkinId, ...(l ?? {}) };
+    const body = { plot, clean: true, checkinId: pass?.checkinId, ...campAuth(), ...(l ?? {}) };
     // A check-in still waiting on this phone goes first: the stamp waits behind it, so it links to that check-in.
     const r = pass?.inPending ? ({ ok: false, why: "busy" } as const) : await send<{ checkout: Checkout; token: string; repeat?: boolean }>("/api/checkouts", body);
     setBusy(false);
@@ -203,7 +299,7 @@ export default function PlotPage() {
       // An early stamp is kept but not clean: no stamp, no sadu row and no share card on the pass. The pass shows
       // what the server holds (for a repeat, the first stamp), so it says what the ledger counts.
       const soon = !!(d.checkout.clean && d.checkout.early);
-      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: d.checkout.clean && !d.checkout.early, early: soon || undefined, checkoutId: d.checkout.id, checkoutToken: d.token, ...(at ? { at } : {}) };
+      p = { ...(pass ?? newPass(plot!, d.checkout.t)), outAt: d.checkout.t, clean: d.checkout.clean && !d.checkout.early, early: soon || undefined, checkoutId: d.checkout.id, checkoutToken: d.token, serial: (d.checkout as Checkout & { serial?: number }).serial, reward: (d.checkout as Checkout & { reward?: string }).reward, ...(at ? { at } : {}) };
       setEarly(soon);
       setRepeatAt(d.repeat ? d.checkout.t : 0);
     } else if (r.why === "offline" || r.why === "busy") {
@@ -231,6 +327,7 @@ export default function PlotPage() {
     if (r === false) return setErr(t.failed);
     setPass(r);
     setChecks([false, false, false]);
+    setQi(0);
     setPrevStamp(null);
     setEarly(false);
     setRepeatAt(0);
@@ -260,6 +357,7 @@ export default function PlotPage() {
         {norm && <p className="norm">{fill(t.normLine, { area })}</p>}
         {sentNow && <p className="note" role="status">{t.sentNow}</p>}
         {repeatAt > 0 && <p className="note" role="status">{fill(t.repeatStamp, { time: fmtTime(repeatAt, lang) })}</p>}
+        <div style={{ padding: "0 24px" }}><Reward code={pass.reward} brought={(isDemo(plot) ? camp?.broughtTest : camp?.brought) ?? 0} /></div>
         <div className="dd-acts">
           <Link className="btn" href={`/pass/share?id=${pass.id}`}>{t.shareCard}</Link>
           <Link className="btn quiet" href="/pass">{t.myPasses}</Link>
@@ -309,7 +407,9 @@ export default function PlotPage() {
             </p>
           )}
           {repeatAt > 0 && <p className="note" role="status" style={{ margin: "12px 0 0" }}>{fill(t.repeatStamp, { time: fmtTime(repeatAt, lang) })}</p>}
-          <button className="btn" style={{ marginTop: 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
+          {pass.clean && !tooSoon && <Reward code={pass.reward} brought={(isDemo(plot) ? camp?.broughtTest : camp?.brought) ?? 0} />}
+          {pass.clean && !tooSoon && !pass.pending && <Link className="btn" style={{ marginTop: 24 }} href={`/pass/share?id=${pass.id}`}>{t.shareCard}</Link>}
+          <button className={`btn${pass.clean && !tooSoon && !pass.pending ? " quiet" : ""}`} style={{ marginTop: pass.clean && !tooSoon && !pass.pending ? 12 : 24 }} onClick={() => router.push("/pass")}>{t.done}</button>
           {(pass.checkoutToken || pass.pending) && now - pass.outAt < UNDO_MS && (
             <button className="lnk dim" style={{ marginTop: 0 }} onClick={undoDone}>{fill(t.undoUntil, { time: fmtTime(pass.outAt + UNDO_MS, lang) })}</button>
           )}
@@ -317,70 +417,139 @@ export default function PlotPage() {
       </main>
     );
 
-  // ---------- arriving: get a plot pass ----------
-  if (mode === "arrive" || mode === "arrived")
+  // ---------- arriving: "Marhaba. You're at TM-014." One tap and the pass is theirs ----------
+  if (mode === "arrive")
     return (
       <main className="screen">
-        <TopBar lead={<span>{t.arriving}{sep(lang)}{fmtDay(pass?.inAt ?? now, lang)}</span>} />
-        {mode === "arrive" ? (
-          <>
-            <h1 className="d1 code-xl" dir="ltr" style={{ margin: "32px 0 0", textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
-            <p style={{ fontSize: lang === "ar" ? 24 : 20, margin: "8px 0 0" }}>{fill(t.yourPlot, { area })}</p>
-            {/* Someone opening a link with no sign in front of them needs the story first (testers, 18 Dec). */}
-            <div className="about-plot" style={{ marginTop: 20 }}>
-              <p className="k" style={{ margin: 0, fontWeight: 650 }}>{t.aboutK}</p>
-              <p style={{ margin: "4px 0 0", fontSize: lang === "ar" ? 17 : 15, lineHeight: 1.55 }}>{t.aboutLine}</p>
-            </div>
-            {note && <p className="note" role="status">{note}</p>}
-            {leftRecently && (
-              <p className="note" role="status">
-                {fill(leftRecently.clean ? t.leftCleanAt : t.leftAt, { time: fmtTime(leftRecently.outAt!, lang) })}{" "}
-                <Link href="/pass" style={{ color: "inherit", fontWeight: 650 }}>{t.seePass}</Link>
-              </p>
-            )}
-            <div style={{ marginTop: "auto", paddingTop: 32 }}>
-              <div className="info"><Picto kind="fire" size={28} /><span>{t.info1}<small>{t.info1h}</small></span></div>
-              <div className="info"><Picto kind="bags" size={28} /><span>{t.info2}<small>{t.info2h}</small></span></div>
-              <div className="info"><Picto kind="sign" size={28} /><span>{t.info3}<small>{t.info3h}</small></span></div>
-            </div>
-            <div className="step" style={{ marginTop: 24 }}>
-              <span id="ppl">{t.people}</span>
-              <span className="b" role="group" aria-labelledby="ppl">
-                <button type="button" aria-label={t.fewer} onClick={() => setPeople((n) => Math.max(1, n - 1))}>−</button>
-                {/* Big camps are common (14 people, three cars): the number can be typed as well as stepped. */}
-                <input className="ppl-in" type="text" inputMode="numeric" aria-label={t.people} value={fmtNum(people, lang)}
-                  onChange={(e) => { const d = e.target.value.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, ""); setPeople(Math.min(60, Math.max(1, Number(d) || 1))); }}
-                  onFocus={(e) => e.target.select()} />
-                <button type="button" aria-label={t.more} onClick={() => setPeople((n) => Math.min(60, n + 1))}>+</button>
-              </span>
-            </div>
-            {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn" style={{ marginTop: 24 }} onClick={checkIn} disabled={busy}>{busy ? t.saving : t.getPass}</button>
-            <p className="dim" style={{ textAlign: "center", margin: "8px 0 0" }}>{t.noSignup}</p>
-            {/* Many camps only scan when they leave: the way out is a real button, not a small link. */}
-            <button className="btn quiet" style={{ marginTop: 16 }} onClick={() => { setNote(""); setMode("leave"); }}>{t.leavingNow}</button>
-          </>
-        ) : (
-          <>
-            <div style={{ marginTop: 16 }}><Tilt><Pass v={view} lang={lang} /></Tilt></div>
-            <div className="btn ok" role="status" style={{ marginTop: 24 }}><Tick />{t.passSaved}</div>
-            <p style={{ margin: "12px 0 0", fontSize: lang === "ar" ? 20 : 16 }}>{t.passSavedHint}</p>
-            {pass?.inPending && <p className="note" role="status">{held === "busy" ? t.busyCheckin : t.offlineCheckin}</p>}
-            {sentNow && !pass?.inPending && <p className="note" role="status">{t.sentCheckin}</p>}
-            {err && <p className="err" role="alert">{err}</p>}
-            {/* The way to the leaving screen is a button here too, not only "scan the sign again" (testers had no sign). */}
-            <p className="k" style={{ margin: "20px 0 0", fontWeight: 650 }}>{t.nextK}</p>
-            <button className="btn quiet" style={{ marginTop: 8 }} onClick={() => { setNote(""); setChecks([false, false, false]); setMode("leave"); }}>{t.leaveNowBtn}</button>
-            <button className="lnk" onClick={undoCheckin}>{t.undoCheckin}</button>
-          </>
+        <TopBar lead={<span>{t.arriving}{sep(lang)}{fmtDay(now, lang)}</span>} />
+        <p className="hello">{camp?.name ? fill(t.marhabaName, { name: camp.name }) : t.marhaba}</p>
+        <p style={{ margin: "12px 0 0", fontSize: lang === "ar" ? 20 : 17 }}>{t.youreAt}</p>
+        <h1 className="d1 code-xl" dir="ltr" style={{ margin: "4px 0 0", textAlign: lang === "ar" ? "right" : "left" }}>{plot}</h1>
+        <p style={{ fontSize: lang === "ar" ? 22 : 19, margin: "6px 0 0" }}>{area}</p>
+        <p className="fest">{t.festival}</p>
+        {/* Someone opening a link with no sign in front of them needs the story first (testers, 18 Dec). */}
+        <PageWhy style={{ marginTop: 16 }}>{t.arriveWhat}</PageWhy>
+        {note && <p className="note" role="status">{note}</p>}
+        {leftRecently && (
+          <p className="note" role="status">
+            {fill(leftRecently.clean ? t.leftCleanAt : t.leftAt, { time: fmtTime(leftRecently.outAt!, lang) })}{" "}
+            <Link href="/pass" style={{ color: "inherit", fontWeight: 650 }}>{t.seePass}</Link>
+          </p>
         )}
-        <div style={{ marginTop: mode === "arrived" ? "auto" : 8 }}><AppFoot /></div>
+        {err && <p className="err" role="alert">{err}</p>}
+        <div style={{ marginTop: "auto", paddingTop: 24 }}>
+          <button className="btn" onClick={checkIn} disabled={busy}>{busy ? t.saving : camp?.people ? fill(t.checkInAs, { party: fmtParty(camp.people, lang) }) : t.getPass}</button>
+          <p className="dim" style={{ textAlign: "center", margin: "8px 0 0" }}>{t.noSignup}</p>
+          {/* Many camps only scan when they leave: the way out is a real button, not a small link. */}
+          <button className="btn quiet" style={{ marginTop: 16 }} onClick={() => { setNote(""); setQi(0); setMode("leave"); }}>{t.leavingNow}</button>
+        </div>
+        <div style={{ marginTop: 8 }}><AppFoot /></div>
       </main>
     );
 
-  // ---------- leaving: three checks and a stamp (designed Arabic-first) ----------
-  const qs = [t.q1, t.q2, t.q3];
+  // ---------- the conversation: one question per screen, each one skippable ----------
+  if (mode === "ask" && asks[askI]) {
+    const kind = asks[askI];
+    const stepn = fill(t.stepOf, { n: fmtNum(askI + 1, lang), total: fmtNum(asks.length, lang) });
+    return (
+      <main className="screen">
+        <TopBar lead={<span dir="ltr">{plot}</span>} />
+        <form className="ask lq-q" key={kind} onSubmit={(e) => { e.preventDefault(); void answer(kind); }}>
+          <p className="stepn">{stepn}</p>
+          {kind === "name" && (
+            <>
+              <h1><label htmlFor="cname">{t.qName}</label></h1>
+              <p className="hint">{t.qNameHint}</p>
+              <input id="cname" className="in" style={{ marginTop: 16, fontSize: 20 }} value={nameIn} maxLength={32} onChange={(e) => setNameIn(e.target.value)} placeholder={t.qNamePh} autoComplete="off" enterKeyHint="next" />
+              <label className="optin">
+                <input type="checkbox" checked={showIn} onChange={(e) => setShowIn(e.target.checked)} />
+                <span>{t.qShow}<small>{t.qShowHint}</small></span>
+              </label>
+            </>
+          )}
+          {kind === "people" && (
+            <>
+              <h1 id="ppl">{t.qPeople}</h1>
+              <div className="step" style={{ marginTop: 24 }}>
+                <span>{t.people}</span>
+                <span className="b" role="group" aria-labelledby="ppl">
+                  <button type="button" aria-label={t.fewer} onClick={() => setPeople((n) => Math.max(1, n - 1))}>−</button>
+                  {/* Big camps are common (14 people, three cars): the number can be typed as well as stepped. */}
+                  <input className="ppl-in" type="text" inputMode="numeric" aria-label={t.people} value={fmtNum(people, lang)}
+                    onChange={(e) => { const d = e.target.value.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, ""); setPeople(Math.min(60, Math.max(1, Number(d) || 1))); }}
+                    onFocus={(e) => e.target.select()} />
+                  <button type="button" aria-label={t.more} onClick={() => setPeople((n) => Math.min(60, n + 1))}>+</button>
+                </span>
+              </div>
+            </>
+          )}
+          {kind === "phone" && (
+            <>
+              <h1><label htmlFor="cphone">{t.qPhone}</label></h1>
+              <p className="hint">{t.qPhoneHint}</p>
+              <input id="cphone" className="in" style={{ marginTop: 16, fontSize: 20 }} dir="ltr" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={phoneIn} onChange={(e) => setPhoneIn(e.target.value)} placeholder={t.qPhonePh} aria-invalid={!!askErr || undefined} />
+            </>
+          )}
+          {askErr && <p className="err" role="alert">{askErr}</p>}
+          <div className="acts">
+            <button className="btn" disabled={busy}>{busy ? t.saving : askI + 1 < asks.length ? t.next : t.save}</button>
+            <button type="button" className="lnk" onClick={nextAsk}>{t.skip}</button>
+          </div>
+        </form>
+      </main>
+    );
+  }
+
+  // ---------- the pass is theirs: send it to themselves, set a reminder, or leave now ----------
+  if (mode === "ask" || mode === "arrived") {
+    const link = pass ? passLink(plot, pass.id) : "";
+    return (
+      <main className="screen">
+        <TopBar lead={<span>{t.arriving}{sep(lang)}{fmtDay(pass?.inAt ?? now, lang)}</span>} />
+        <div style={{ marginTop: 16 }}><Tilt><Pass v={view} lang={lang} /></Tilt></div>
+        <h1 style={{ margin: "20px 0 0", fontSize: lang === "ar" ? 26 : 26, lineHeight: 1.3, fontWeight: 750 }}>{welcome || t.ready}</h1>
+        <p style={{ margin: "6px 0 0", fontSize: lang === "ar" ? 18 : 16 }}>{t.passSavedHint}</p>
+        {pass?.inPending && <p className="note" role="status">{held === "busy" ? t.busyCheckin : t.offlineCheckin}</p>}
+        {sentNow && !pass?.inPending && <p className="note" role="status">{t.sentCheckin}</p>}
+        {note && <p className="note" role="status">{note}</p>}
+        {err && <p className="err" role="alert">{err}</p>}
+        {pass && (
+          <>
+            <a className="btn quiet" style={{ marginTop: 20 }} href={waLink(fill(t.waText, { plot, url: link }))} target="_blank" rel="noopener noreferrer" data-wa>{t.waBtn}</a>
+            <p className="dim" style={{ margin: "8px 0 0", fontSize: 14 }}>{t.waHint}</p>
+          </>
+        )}
+        <div className="when">
+          <p className="k" style={{ margin: 0, fontWeight: 650 }} id="whenk">{t.whenK}</p>
+          <div className="seg" role="group" aria-labelledby="whenk">
+            <button type="button" aria-pressed={when === "tonight"} onClick={() => setWhen("tonight")}>{t.whenTonight}</button>
+            <button type="button" aria-pressed={when === "tomorrow"} onClick={() => setWhen("tomorrow")}>{t.whenTomorrow}</button>
+            <button type="button" aria-pressed={when === "pick"} onClick={() => setWhen("pick")}>{t.whenPick}</button>
+          </div>
+          {when === "pick" && <input className="in" type="date" aria-label={t.whenPick} value={day} min={new Date(now + 4 * 3600e3).toISOString().slice(0, 10)} onChange={(e) => setDay(e.target.value)} dir="ltr" />}
+          <button type="button" className="btn quiet" style={{ marginTop: 8 }} disabled={when === "pick" && !day}
+            onClick={() => { const at = leaveTime(when === "pick" ? day : when); downloadIcs(plot, at, fill(t.icsTitle, { plot }), fill(t.icsBody, { url: link || `${location.origin}/p/${plot}` }), link || `${location.origin}/p/${plot}`); setNote(t.whenSaved); }}>{t.whenAdd}</button>
+        </div>
+        {/* The way to the leaving screen is a button here too, not only "scan the sign again" (testers had no sign). */}
+        <p className="k" style={{ margin: "24px 0 0", fontWeight: 650 }}>{t.nextK}</p>
+        <button className="btn" style={{ marginTop: 8 }} onClick={() => { setNote(""); setQi(0); setNotYet(false); setMode("leave"); }}>{t.leaveNowBtn}</button>
+        {pass && <button className="lnk" onClick={undoCheckin}>{t.undoCheckin}</button>}
+        <div style={{ marginTop: "auto" }}><AppFoot /></div>
+      </main>
+    );
+  }
+
+  // ---------- leaving: three questions said like a person, one at a time, each a big yes ----------
+  const qs = [[t.lq1, t.lq1y], [t.lq2, t.lq2y], [t.lq3, t.lq3y]] as const;
   const stamped = mode === "stamped";
+  function yes() {
+    // Ask for the location early, while the camp is still answering, so the stamp is instant.
+    if (!loc.current) loc.current = getLocation().catch(() => null);
+    setNotYet(false);
+    setChecks((c) => c.map((v, j) => (j === qi ? true : v)));
+    if (qi < 2) setQi(qi + 1);
+    else void stampIt();
+  }
   return (
     <main className="screen">
       <TopBar lead={<span>{t.leaving}{sep(lang)}{fmtDay(pass?.outAt ?? now, lang)}</span>} />
@@ -389,20 +558,32 @@ export default function PlotPage() {
       </div>
       {note && !stamped && <p className="note" role="status">{note}</p>}
       {prevStamp && !stamped && <p className="note" role="status">{fill(t.alreadyStamped, { when: fmtAgo(prevStamp.t, lang) })}</p>}
-      {!stamped && <h2 style={{ margin: "16px 0 0", fontSize: lang === "ar" ? 20 : 18, lineHeight: 1.4, fontWeight: 650 }}>{fill(t.leaveHead, { plot })}</h2>}
-      <div style={{ marginTop: 12 }} role="group" aria-label={t.stampIt}>
-        {qs.map((q, i) => (
-          <button key={i} className="chk" role="checkbox" aria-checked={checks[i]} onClick={() => tick(i)} disabled={stamped}>
-            <span className="bx"><Tick /></span>
-            <span>{q}</span>
-          </button>
-        ))}
-      </div>
+      {!stamped && (
+        <div className="lq">
+          {qi === 0 && <p style={{ margin: "0 0 8px", fontSize: lang === "ar" ? 18 : 16, fontWeight: 650 }}>{t.leaveHi}</p>}
+          <div className="dots" aria-hidden="true">{qs.map((_, i) => <i key={i} className={checks[i] || i < qi ? "on" : ""} />)}</div>
+          <div className="lq-q" key={qi}>
+            <p className="stepn" style={{ marginTop: 10 }}>{fill(t.stepOf, { n: fmtNum(qi + 1, lang), total: fmtNum(3, lang) })}</p>
+            <h2>{qs[qi][0]}</h2>
+          </div>
+          {notYet && <p className="note" role="status">{t.notYetLine}</p>}
+        </div>
+      )}
       {err && <p className="err" role="alert">{err}</p>}
       <div style={{ marginTop: "auto", paddingTop: 16 }}>
-        <button className={`btn${stamped ? " ok" : ""}`} onClick={stampIt} disabled={busy || stamped} aria-live="polite">
-          {stamped ? (<><Tick />{t.stamped}</>) : busy ? t.stamping : nudge ? t.tickAll : t.stampIt}
-        </button>
+        {stamped ? (
+          <div className="btn ok" role="status"><Tick />{t.stamped}</div>
+        ) : (
+          <button className="btn" onClick={yes} disabled={busy} data-yes={qi}>
+            {busy ? t.stamping : (<><Tick />{qs[qi][1]}</>)}
+          </button>
+        )}
+        {!stamped && (
+          <div style={{ display: "flex", justifyContent: "center", gap: 16, flexWrap: "wrap" }}>
+            {qi > 0 && <button className="lnk" style={{ margin: 0 }} onClick={() => { setQi(qi - 1); setNotYet(false); }}>{t.back1}</button>}
+            <button className="lnk" style={{ margin: 0 }} onClick={() => setNotYet(true)}>{t.notYet}</button>
+          </div>
+        )}
         {!stamped && (
           <Link className="lnk" href={`/pin?plot=${encodeURIComponent(plot)}&co=1${pass ? `&pass=${pass.id}` : ""}`}>{t.leftSomething}</Link>
         )}

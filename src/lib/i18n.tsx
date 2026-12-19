@@ -1,9 +1,12 @@
 "use client";
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { startOutbox } from "./outbox";
+import { campAr, campEn } from "./i18n-camp";
+import { startCamp } from "./camp-client";
 
 // Every Arabic string here is listed in docs/arabic-review.md until a fluent reader signs it off.
 const en = {
+  ...campEn,
   app: "Moreeb Clean",
   lang: "عربي",
   night: "Night",
@@ -261,6 +264,7 @@ const en = {
 export type Dict = typeof en;
 
 const ar: Dict = {
+  ...campAr,
   app: "تل مرعب نظيف",
   lang: "English",
   night: "ليل",
@@ -528,6 +532,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const night = useSyncExternalStore(sub, readNight, () => false);
   // Stamps and pins saved with no signal go out from any screen once the signal is back.
   useEffect(() => startOutbox(), []);
+  // An invite link (?from=) or a pass sent to WhatsApp (#c=…) is read once, on any page.
+  useEffect(() => startCamp(), []);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";

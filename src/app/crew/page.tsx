@@ -215,7 +215,7 @@ export default function Crew() {
                 <b>{fill(t.stop, { n: fmtNum(i + 1, lang) })}{S}<span dir="ltr">{s.plot ?? (s.type === "pin" ? t.kinds[s.pin.kind] : "")}</span></b>
                 {s.type === "pin" && s.plot && <span className="meta">{t.kinds[s.pin.kind]}</span>}
                 <span className="meta">
-                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })}${S}${fmtParty(s.cis.reduce((n, c) => n + c.people, 0), lang)}${s.cis.length > 1 ? `${S}${fill(t.campsN, { n: fmtNum(s.cis.length, lang) })}` : ""}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
+                  {s.type === "plot" ? `${fill(t.inNoStamp, { when: fmtDay(s.t, lang) })}${S}${s.cis.some((c) => c.people) ? fmtParty(s.cis.reduce((n, c) => n + (c.people ?? 0), 0), lang) : t.partyUnknown}${s.cis.length > 1 ? `${S}${fill(t.campsN, { n: fmtNum(s.cis.length, lang) })}` : ""}` : fill(t.pinnedWhen, { when: fmtAgo(s.t, lang) })}
                   {!mark(s) && `${S}${t.noLoc}`}
                 </span>
                 {s.type === "plot" && s.pins.map((p) => <span key={p.id} className="meta"><Picto kind={p.kind} size={14} /> {t.kinds[p.kind]}{p.note && `${S}${p.note}`}</span>)}
@@ -342,7 +342,7 @@ export default function Crew() {
                     <div style={{ minWidth: 0 }}>
                       <b dir="ltr">{ci.plot}</b>
                       <span className="meta">
-                        {fmtParty(ci.people, lang)}{S}{out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) + (out.early ? `${S}${t.stampedEarly}` : "") : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
+                        {ci.people ? fmtParty(ci.people, lang) : t.partyUnknown}{S}{out ? fill(out.clean ? t.stampedWhen : t.leftWhen, { when: fmtAgo(out.t, lang) }) + (out.early ? `${S}${t.stampedEarly}` : "") : ci.clearedAt ? fill(t.walked, { when: fmtAgo(ci.clearedAt, lang) }) : fill(t.inNoStamp, { when: fmtAgo(ci.t, lang) })}
                       </span>
                     </div>
                     {saved && (

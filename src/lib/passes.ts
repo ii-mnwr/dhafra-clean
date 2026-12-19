@@ -23,6 +23,11 @@ export type Pass = {
   // Where the phone was at check-in or at the stamp, if the camper allowed it. Stays on this phone; it only
   // places the plot on the Done screen's map.
   at?: { lat: number; lng: number };
+  // "Clean camp No. N" and the pilot draw code, as the server issued them with a counted stamp.
+  serial?: number;
+  reward?: string;
+  // Opened from a link the camp sent itself (WhatsApp): made on another phone.
+  restored?: boolean;
 };
 
 const KEY = "mc-passes";

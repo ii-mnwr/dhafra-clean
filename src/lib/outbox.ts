@@ -71,7 +71,7 @@ export async function flush() {
       // The pass takes what the server holds: a stamp sent late can still be early (kept, not counted), and a
       // retry of a stamp that already arrived comes back as that first stamp.
       const co = r.ok ? r.data.checkout : undefined;
-      if (p) savePass(co ? { ...p, pending: undefined, outAt: co.t, clean: co.clean && !co.early, early: (co.clean && co.early) || undefined, checkoutId: co.id, checkoutToken: r.ok ? r.data.token : undefined } : { ...p, pending: undefined });
+      if (p) savePass(co ? { ...p, pending: undefined, outAt: co.t, clean: co.clean && !co.early, early: (co.clean && co.early) || undefined, checkoutId: co.id, checkoutToken: r.ok ? r.data.token : undefined, serial: co.serial, reward: co.reward } : { ...p, pending: undefined });
       write(read().filter((i) => i.id !== item.id));
     }
   } finally {

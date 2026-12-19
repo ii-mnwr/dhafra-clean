@@ -28,13 +28,22 @@ export type Checkout = {
   checkinId?: string;
   // Stamped clean less than MIN_STAY after this phone's own check-in. Kept, but not counted as clean.
   early?: boolean;
+  // The camp that stamped (a random camp id, never a name or a number). Absent for stamps made without a camp.
+  campId?: string;
+  // "Clean camp No. N": the order of counted clean stamps this season, issued once by the server when the stamp
+  // counted at the moment it was made. Test plots get their own series. Gaps are left by undone stamps.
+  serial?: number;
+  // A draw code for the pilot reward, given with a counted stamp. Codes only: no name, no number.
+  reward?: string;
 };
 // A camp's arrival at a plot. People is a head count only: no names, no phone numbers.
 export type Checkin = {
   id: string;
   t: number;
   plot: string;
-  people: number;
+  // A head count only, if the camp gave one (the one-tap arrival does not ask first). No names, no numbers.
+  people?: number;
+  campId?: string;
   lat?: number;
   lng?: number;
   token?: string;
@@ -81,6 +90,9 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 const dirty = () => cache.clear();
 
 export const storeKind = redis ? "redis" : "memory";
+// For lib/camp.ts: the same database (or none) and the dev cache reset.
+export const kv = redis;
+export const kvDirty = dirty;
 
 // Ids and tokens come from the platform's cryptographic random source, so nobody can guess a pin's or a
 // stamp's id from another one (ids are read by public status endpoints such as GET /api/pins/[id]).

@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef } from "react";
+import { forwardRef, useLayoutEffect, useRef } from "react";
 import { fmtDate, fmtNum, type Lang } from "@/lib/fmt";
 import { DICTS, fill } from "@/lib/i18n";
 import { DUNE } from "@/lib/dune";
@@ -56,6 +56,9 @@ export function seedNum(s: string) {
 
 // SVG text has no wrapping: break the line by words at about `max` characters, at most `lines` lines.
 function wrap(s: string, max: number, lines: number) {
+  // Even lines rather than a full first line and an orphan: aim at the length each line would have if balanced.
+  const need = Math.max(1, Math.ceil(s.length / max));
+  max = Math.min(max, Math.ceil(s.length / need) + 4);
   const out: string[] = [];
   let cur = "";
   for (const w of s.split(" ")) {
@@ -71,7 +74,7 @@ function Contours({ x, y, w, h, plot, at, label }: { x: number; y: number; w: nu
   // Window onto the drawing, centred on the plot.
   const vh = (390 * h) / w;
   const vy = Math.max(0, Math.min(542 - vh, p.y - vh / 2));
-  const lx = p.x > 260 ? p.x - 10 : p.x + 10;
+  const lx = p.x > 260 ? p.x - 16 : p.x + 16;
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={C.card} />
@@ -86,12 +89,34 @@ function Contours({ x, y, w, h, plot, at, label }: { x: number; y: number; w: nu
         </text>
       </svg>
       <rect x={x} y={y} width={w} height={h} fill="none" stroke={C.goat} strokeWidth="1" />
-      <text x={x + 6} y={y + h - 6} direction="ltr" style={{ fontFamily: "var(--m)" }} fontSize="7" fill={C.dim}>{label}</text>
+      <rect x={x + 1} y={y + h - 13} width={w - 2} height="12" fill={C.card} fillOpacity=".9" />
+      <text x={x + 6} y={y + h - 4} direction="ltr" style={{ fontFamily: "var(--m)" }} fontSize="7" fill={C.dim}>{label}</text>
     </g>
   );
 }
 
+// A headline that is still wider than its column after wrapping (a long name in a wide script) steps down in size
+// until it fits, measured on the drawn text itself, so the saved image never runs off the card.
+function useFit(maxW: number, deps: unknown[]) {
+  const el = useRef<SVGTextElement>(null);
+  useLayoutEffect(() => {
+    const run = () => {
+      const t = el.current;
+      if (!t) return;
+      let fs = Number(t.dataset.fs);
+      t.setAttribute("font-size", String(fs));
+      while (fs > 12 && t.getBBox().width > maxW) t.setAttribute("font-size", String(--fs));
+    };
+    run();
+    // Measure again once the web fonts are in (the fallback font has other widths).
+    void document.fonts?.ready.then(run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return el;
+}
+
 export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; format: CardFormat }>(function CampCard({ d, lang, format }, ref) {
+  const fit = useFit(format === "story" ? 260 : 268, [d.name, d.plot, lang, format]);
   const ar = lang === "ar";
   const t = DICTS[lang];
   const W = 300, H = format === "story" ? 533.333 : 300;
@@ -102,7 +127,7 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
   const serialTxt = d.serial ? fill(t.cardSerial, { n: ar ? n(d.serial) : String(d.serial).padStart(4, "0") }) : "";
   const year = d.seasons.length ? d.seasons[d.seasons.length - 1].season : new Date(d.t).getUTCFullYear();
   const fest = fill(t.cardFest, { y: n(year) });
-  const line2 = d.test ? t.cardTest : serialTxt ? `${serialTxt}${ar ? "، " : " · "}${fest}` : fest;
+  const line2 = d.test ? (serialTxt ? `${serialTxt}${ar ? "، " : " · "}${t.cardTest}` : t.cardTest) : serialTxt ? `${serialTxt}${ar ? "، " : " · "}${fest}` : fest;
   const head = fill(t.cardLeft, { name: d.name, plot: d.plot });
   const seed = seedNum(d.seed);
   const facts: [string, string][] = [
@@ -116,7 +141,7 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
   const weave = (x0: number, y0: number, wMax: number) => (
     <g>
       {rows.slice(-4).map((r, i) => {
-        const w = Math.min(wMax, 24 + r.nights * 24);
+        const w = Math.min(wMax, 56 + r.nights * 24);
         return (
           <g key={r.season}>
             <text x={X(x0)} y={y0 + i * 16 + 9} textAnchor="start" style={{ fontFamily: M }} fontSize={ar ? 10 : 9} fill={C.goat}>{n(r.season)}</text>
@@ -131,13 +156,13 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
   );
 
   if (format === "square") {
-    const hl = wrap(head, ar ? 30 : 30, 3);
+    const hl = wrap(head, ar ? 24 : 28, 3);
     return (
       <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${W} ${H}`} width={W} height={H} direction={ar ? "rtl" : "ltr"} className="sq" role="img" aria-label={head}>
         <rect width={W} height={H} fill={C.crest} />
         <SaduBand w={W} h={18} />
         <text x={X(16)} y={36} textAnchor="start" style={{ fontFamily: F }} fontSize={ar ? 10 : 9} fill={C.goat}>{t.festival}</text>
-        <text textAnchor="start" style={{ fontFamily: F }} fontWeight={ar ? 700 : 800} fontSize={ar ? 17 : 17} fill={C.goat}>
+        <text ref={fit} data-fs="17" textAnchor="start" style={{ fontFamily: F }} fontWeight={ar ? 700 : 800} fontSize={17} fill={C.goat}>
           {hl.map((l, i) => <tspan key={i} x={X(16)} y={58 + i * (ar ? 23 : 20)}>{l}</tspan>)}
         </text>
         <Contours x={ar ? 16 : 164} y={124} w={120} h={110} plot={d.plot} at={d.at} label="SRTM · 5 M" />
@@ -154,19 +179,21 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
     );
   }
 
-  const hl = wrap(head, ar ? 24 : 22, 4);
-  const hs = ar ? 25 : 26, lh = ar ? 34 : 27;
+  const hl = wrap(head, ar ? 19 : 22, 4);
+  const hs = ar ? 23 : 26, lh = ar ? 32 : 27;
   const y1 = 92 + (hl.length - 1) * lh;
-  const mapY = y1 + 18, mapH = 446 - y1 - 18 - 128;
+  const shown = Math.min(Math.max(d.seasons.length, 1), 4);
+  const bottomH = 76 + shown * 16 + (d.brought ? 12 : 0);
+  const mapY = y1 + 18, mapH = 470 - mapY - bottomH;
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${W} ${H}`} width={W} height={533} direction={ar ? "rtl" : "ltr"} role="img" aria-label={head}>
       <rect width={W} height={H} fill={C.crest} />
       <SaduBand w={W} h={32} />
       <text x={X(20)} y={56} textAnchor="start" style={{ fontFamily: F }} fontSize={ar ? 12.5 : 11} fill={C.goat}>{t.festival}</text>
-      <text textAnchor="start" style={{ fontFamily: F, ...(ar ? {} : { fontStretch: "72%" }) }} fontWeight={ar ? 700 : 850} fontSize={hs} fill={C.goat}>
+      <text ref={fit} data-fs={hs} textAnchor="start" style={{ fontFamily: F, ...(ar ? {} : { fontStretch: "72%" }) }} fontWeight={ar ? 700 : 850} fontSize={hs} fill={C.goat}>
         {hl.map((l, i) => <tspan key={i} x={X(20)} y={92 + i * lh}>{l}</tspan>)}
       </text>
-      <Contours x={20} y={mapY} w={260} h={mapH} plot={d.plot} at={d.at} label={`TAL MOREEB · SRTM · 5 M CONTOURS · ${d.area.toUpperCase()}`} />
+      <Contours x={20} y={mapY} w={260} h={mapH} plot={d.plot} at={d.at} label={`TAL MOREEB · SRTM · 5 M CONTOURS · ${d.plot}`} />
       <g transform={`translate(0 ${mapY + mapH + 10})`}>
         {facts.map(([k, v], i) => {
           const cw = 260 / facts.length;

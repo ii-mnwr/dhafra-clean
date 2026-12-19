@@ -37,7 +37,7 @@ const en = {
   noPassLeave: "Leaving and never got a pass?",
   noPassLeaveGo: "Check out now",
   passSaved: "Pass saved",
-  passSavedHint: "It stays on this phone. When you pack up, scan the sign again (or tap below), tick three checks and stamp it clean.",
+  passSavedHint: "It stays on this phone. When you pack up, scan the sign again or tap below: three quick yeses and it's stamped clean.",
   undoCheckin: "Undo check-in",
   // leaving
   q1: "All rubbish bagged, in the car or a skip",
@@ -294,7 +294,7 @@ const ar: Dict = {
   noPassLeave: "مغادر ولم تأخذ بطاقة؟",
   noPassLeaveGo: "سجّل خروجك الآن",
   passSaved: "حُفظت البطاقة",
-  passSavedHint: "تبقى على هذا الهاتف. عند المغادرة امسح اللوحة مرة أخرى (أو اضغط أدناه)، وأكّد ثلاثة أمور، واختم البطاقة نظيفة.",
+  passSavedHint: "تبقى على هذا الهاتف. حين تحزمون أمتعتكم، امسحوا اللوحة مرة أخرى أو المسوا الزر أدناه: ثلاث إجابات بـ«نعم» وتُختم نظيفة.",
   undoCheckin: "تراجع عن تسجيل الوصول",
   q1: "جمعتُ النفايات في أكياس وأخذتها",
   q2: "أطفأتُ النار وغطّيتُ الرماد وأخذتُ الفحم",

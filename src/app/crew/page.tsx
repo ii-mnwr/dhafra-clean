@@ -52,7 +52,8 @@ export default function Crew() {
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState("");
   const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<"route" | "pins" | "plots">("route");
+  const [tab, setTab] = useState<"route" | "pins" | "plots" | "draw">("route");
+  const [drawAll, setDrawAll] = useState(false);
   const [minHState, setMinH] = useState<number | null>(null);
   // Judges' test visits are minutes old, so their route starts at "any age".
   const minH = minHState ?? (judge ? 0 : ROUTE_HOURS);
@@ -87,6 +88,8 @@ export default function Crew() {
   // Unstamped plots the hours filter hides right now: the empty route says so instead of "nothing to do".
   const hiddenN = useMemo(() => new Set(openCis.filter((c) => now - c.t < minH * HOUR).map((c) => c.plot)).size, [openCis, now, minH]);
   const stats = usePoll<{ ledger: { bagsToday: number } }>("/api/stats", 15000, saved);
+  // The pilot reward's draw list: codes and entries only.
+  const draw = usePoll<{ draw: { code: string; entries: number; t: number }[]; entries: number }>(`/api/draw${drawAll ? "?all=1" : ""}`, 20000, saved);
   // Litter hotspots: every located report this season, open or cleared.
   const [showHeat, setShowHeat] = useState(false);
   const heat: [number, number][] = useMemo(() => pinList.filter((p) => p.lat != null && p.lng != null).map((p) => [p.lng!, p.lat!]), [pinList]);
@@ -164,10 +167,10 @@ export default function Crew() {
 
   // Arrow keys move between tabs (WAI-ARIA tabs pattern); direction follows the reading direction.
   function onTabKey(e: React.KeyboardEvent) {
-    const order = ["route", "pins", "plots"] as const;
+    const order = ["route", "pins", "plots", "draw"] as const;
     const fwd = lang === "ar" ? "ArrowLeft" : "ArrowRight", back = lang === "ar" ? "ArrowRight" : "ArrowLeft";
     if (e.key !== fwd && e.key !== back) return;
-    const next = order[(order.indexOf(tab) + (e.key === fwd ? 1 : 2)) % 3];
+    const next = order[(order.indexOf(tab) + (e.key === fwd ? 1 : order.length - 1)) % order.length];
     setTab(next);
     document.getElementById(`tab-${next}`)?.focus();
   }
@@ -316,6 +319,30 @@ export default function Crew() {
             <button role="tab" id="tab-route" aria-controls="panel-route" aria-selected={tab === "route"} tabIndex={tab === "route" ? 0 : -1} onClick={() => setTab("route")} onKeyDown={onTabKey}>{t.routeTab}{stops.length > 0 && <>{S}{fmtNum(stops.length, lang)}</>}</button>
             <button role="tab" id="tab-pins" aria-controls="panel-pins" aria-selected={tab === "pins"} tabIndex={tab === "pins" ? 0 : -1} onClick={() => setTab("pins")} onKeyDown={onTabKey}>{t.pinsTab}</button>
             <button role="tab" id="tab-plots" aria-controls="panel-plots" aria-selected={tab === "plots"} tabIndex={tab === "plots" ? 0 : -1} onClick={() => setTab("plots")} onKeyDown={onTabKey}>{t.plotsTab}</button>
+            <button role="tab" id="tab-draw" aria-controls="panel-draw" aria-selected={tab === "draw"} tabIndex={tab === "draw" ? 0 : -1} onClick={() => setTab("draw")} onKeyDown={onTabKey}>{t.drawTab}</button>
+          </div>
+          <div role="tabpanel" id="panel-draw" aria-labelledby="tab-draw" hidden={tab !== "draw"}>
+            {tab === "draw" && (
+              <>
+                <p className="dim" style={{ margin: "12px 0 0" }}>{t.drawWhy}</p>
+                <div className="seg" role="group" aria-label={t.drawTab} style={{ marginTop: 12 }}>
+                  <button aria-pressed={!drawAll} onClick={() => setDrawAll(false)}>{t.drawTonight}</button>
+                  <button aria-pressed={drawAll} onClick={() => setDrawAll(true)}>{t.drawSeason}</button>
+                </div>
+                {!draw.data?.draw.length ? (
+                  <p className="dim" style={{ marginTop: 16 }}>{t.drawEmpty}</p>
+                ) : (
+                  <>
+                    <p style={{ margin: "16px 0 0", fontWeight: 650 }}>{fill(t.drawEntries, { n: fmtNum(draw.data.entries, lang) })}</p>
+                    <ol className="drawlist" data-draw>
+                      {draw.data.draw.map((r) => (
+                        <li key={r.code}><span className="mono" dir="ltr">{r.code}</span><span>{fill(t.drawEntries, { n: fmtNum(r.entries, lang) })}</span></li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </>
+            )}
           </div>
           <div role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden={tab !== "route"}>{tab === "route" && routeList}</div>
           <div role="tabpanel" id="panel-pins" aria-labelledby="tab-pins" hidden={tab !== "pins"}>

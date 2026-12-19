@@ -14,6 +14,48 @@ import { useNow } from "@/lib/hooks";
 import { reduced } from "@/lib/motion";
 import { PROFILE_NS } from "@/lib/profile";
 
+type WallList = { named: { name: string; en: string; ar: string; t: number }[]; unnamed: number; total: number };
+type Wall = { real: WallList; test: WallList; area: { en: string; ar: string } | null };
+
+// "Clean camps tonight": the camps that stamped clean tonight and chose to show their name, newest first; the rest
+// are counted, never named. Test plots are listed apart and say so.
+function CampWall({ lang }: { lang: "en" | "ar" }) {
+  const t = DICTS[lang];
+  const wall = usePoll<Wall>("/api/wall", 30000).data;
+  const n = (v: number) => fmtNum(v, lang);
+  const list = (w: WallList) => (
+    <ol>
+      {w.named.map((c, i) => (
+        <li key={`${c.t}-${i}`}><b><bdi>{c.name}</bdi></b><span>{c[lang]}{sep(lang)}{fmtTime(c.t, lang)}</span></li>
+      ))}
+      {w.unnamed > 0 && w.named.length > 0 && <li><span style={{ whiteSpace: "normal" }}>{fill(t.wallMore, { n: n(w.unnamed) })}</span></li>}
+    </ol>
+  );
+  return (
+    <section className="w lm-wall" aria-labelledby="wall-h">
+      <h2 className="lm-h2" id="wall-h">
+        <span className="en" lang="en" dir="ltr">{DICTS.en.wallTitle}</span>
+        <span className="ar" lang="ar" dir="rtl">{DICTS.ar.wallTitle}</span>
+      </h2>
+      <p className="lm-lede">{t.wallWhy}</p>
+      {!wall ? null : wall.real.total === 0 ? (
+        <p className="lm-count">{t.wallEmpty}</p>
+      ) : wall.real.named.length === 0 ? (
+        <p className="lm-count">{fill(t.wallOnly, { n: n(wall.real.total) })}</p>
+      ) : (
+        list(wall.real)
+      )}
+      {wall?.area && <p className="area">{fill(t.wallArea, { area: wall.area[lang] })}</p>}
+      {wall && wall.test.named.length > 0 && (
+        <div className="test">
+          <h3>{t.wallTest}</h3>
+          {list(wall.test)}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // The front page is a survey sheet of Tal Moreeb: the dune drawn from its own elevation data, a section through
 // the crest, and the sweep (every plot on the register, filled from real check-ins and stamps). One number, one
 // verb, one interaction: typing a plot code finds its square.
@@ -151,6 +193,7 @@ export default function Landing() {
 
       {/* Why the page exists, said once before the drawing: the sweep below starts empty, the problem does not. */}
       <div className="lm-why">
+        <p className="w lm-fest">{DICTS[lang].festival}</p>
         <p className="w">{L.why}</p>
         <p className="w lm-who"><b>{L.who}</b> <Link href="/p/TM-901">{L.tryLink}</Link></p>
       </div>
@@ -243,6 +286,8 @@ export default function Landing() {
           </div>
         </div>
       </div>
+
+      <CampWall lang={lang} />
 
       <footer className="lm-foot">
         <div className="w">

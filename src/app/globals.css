@@ -799,6 +799,10 @@ html:has(.lm), html:has(.lm) body { background: var(--sabkha); }
 .lm-wall .area { margin: 12px 0 0; font-weight: 650; }
 .lm-wall .test { margin-top: 20px; }
 .lm-wall .test h3 { font-size: 14px; font-weight: 650; margin: 0; color: #4d4337; }
-.lm-fest { margin: 6px 0 0; font-weight: 650; }
+.lm-why .lm-fest { padding-bottom: 0; font-weight: 650; }
+.lm-wall .lm-lede { margin-top: 8px; }
 .sharefmt { margin-bottom: 12px; }
 .sharebox > svg.sq { width: min(320px, 100%); }
+.drawlist { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.drawlist li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+.drawlist .mono { font-family: var(--m); letter-spacing: 0.04em; }

@@ -13,6 +13,9 @@ import { fmtAgo, fmtTime, sep } from "@/lib/fmt";
 import { markSeen, readMyPins, type MyPin } from "@/lib/mypins";
 import { Picto } from "@/components/v4/Picto";
 import { UNDO_MS } from "@/lib/constants";
+import { CampBox } from "@/components/camp/CampBox";
+import { useCamp } from "@/lib/camp-client";
+import { isDemo } from "@/lib/areas";
 
 type PinState = { status: "open" | "cleared" | "gone"; clearedAt: number | null; fresh: boolean };
 
@@ -59,6 +62,7 @@ export default function Wallet() {
   const { t, lang } = useI18n();
   const [msg, setMsg] = useState("");
   const [, setVersion] = useState(0);
+  const camp = useCamp();
   const mounted = useMounted();
   const now = useNow();
   const list: PassRec[] | null = mounted ? readPasses() : null;
@@ -93,6 +97,7 @@ export default function Wallet() {
       <h1 className="d1" style={{ fontSize: 56, margin: "16px 0 0" }}>{t.myPasses}</h1>
       <PageWhy>{t.passWhy}</PageWhy>
       {msg && <p className="note" role="status">{msg}</p>}
+      <CampBox />
       {pins.list.length > 0 && (
         <section aria-label={t.pinsH} style={{ marginTop: 24 }}>
           <h2 className="h3" style={{ margin: 0 }}>{t.pinsH}</h2>
@@ -129,7 +134,7 @@ export default function Wallet() {
           const canUndoIn = open && (!!p.checkinToken || !!p.inPending) && now - (p.inAt ?? 0) < UNDO_MS;
           return (
             <section key={p.id} aria-label={p.plot}>
-              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, early: p.early, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), crewNot: !!p.checkoutId && checked[p.checkoutId] === false, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season) }} lang={lang} /></Tilt>
+              <Tilt><Pass v={{ plot: p.plot, season: p.season, area: areaName(p.plot, lang), people: p.people, inAt: p.inAt, outAt: p.outAt, clean: p.clean, early: p.early, crewChecked: !!(p.checkoutId && checked[p.checkoutId]), crewNot: !!p.checkoutId && checked[p.checkoutId] === false, past: cleanSeasons(p.plot, p.id).filter((y) => y < p.season), name: camp?.name || undefined, serial: p.serial, test: isDemo(p.plot) }} lang={lang} /></Tilt>
               <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
                 {open && (
                   <p style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>

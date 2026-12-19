@@ -387,3 +387,6 @@ The front page no longer shows which plots are occupied (privacy): the register 
 - [ ] `busyCheckin`: الشبكة مشغولة الآن. حُفظ تسجيل وصولك على هذا الهاتف وسيُرسَل تلقائياً خلال دقائق.
 - [ ] `offlineCheckin`: لا توجد إشارة. حُفظ تسجيل وصولك على هذا الهاتف وسيُرسَل عند توفّر الإشارة.
 - [ ] `sentCheckin`: أُرسل. تسجيل وصولك في السجل.
+
+## r8 "Your camp" (19 Dec 2026)
+New strings are in `src/lib/i18n-camp.ts` (`campAr`), written Arabic first by an AI (Claude), not yet read by a fluent reader. Most important to check: `marhaba`, `arriveWhat`, `qName`, `qPhone`, `qPhoneHint`, `leaveHi`, `lq1`–`lq3` and their yes buttons, `cardLeft` («ترك {name} الموقع {plot} كما وجده»), `cardSerial`, `friendLine`, `wallTitle`, `rewardLine`, `campDeleteSure`. The festival is named in words only: «خلال مهرجان ليوا في تل مرعب».

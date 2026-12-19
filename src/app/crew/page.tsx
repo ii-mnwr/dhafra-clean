@@ -89,6 +89,14 @@ export default function Crew() {
   const hiddenN = useMemo(() => new Set(openCis.filter((c) => now - c.t < minH * HOUR).map((c) => c.plot)).size, [openCis, now, minH]);
   const stats = usePoll<{ ledger: { bagsToday: number } }>("/api/stats", 15000, saved);
   // The pilot reward's draw list: codes and entries only.
+  // Tonight's wall with stamp ids (crew only), so a rude or wrong name can be taken off.
+  type WallE = { name: string; t: number; id?: string };
+  const wall = usePoll<{ real: { named: WallE[] }; test: { named: WallE[] } }>("/api/wall", 20000, saved);
+  async function hideName(id: string) {
+    const r = await fetch("/api/wall", { method: "POST", headers: { "content-type": "application/json", "x-crew-code": saved }, body: JSON.stringify({ id, hide: true }) }).catch(() => null);
+    if (!r?.ok) setErr(t.failed);
+    void wall.reload();
+  }
   const draw = usePoll<{ draw: { code: string; entries: number; t: number }[]; entries: number }>(`/api/draw${drawAll ? "?all=1" : ""}`, 20000, saved);
   // Litter hotspots: every located report this season, open or cleared.
   const [showHeat, setShowHeat] = useState(false);
@@ -324,7 +332,19 @@ export default function Crew() {
           <div role="tabpanel" id="panel-draw" aria-labelledby="tab-draw" hidden={tab !== "draw"}>
             {tab === "draw" && (
               <>
-                <p className="dim" style={{ margin: "12px 0 0" }}>{t.drawWhy}</p>
+                <h2 className="h3" style={{ margin: "16px 0 0" }}>{t.wallH}</h2>
+                {(() => {
+                  const names = [...(wall.data?.real.named ?? []), ...(wall.data?.test.named ?? [])].filter((e) => e.id);
+                  return names.length ? (
+                    <ol className="drawlist" data-wallmod>
+                      {names.map((e) => (
+                        <li key={e.id}><b style={{ overflowWrap: "anywhere", minWidth: 0 }}><bdi>{e.name}</bdi></b><button className="lnk" style={{ margin: 0, minHeight: 32 }} onClick={() => hideName(e.id!)}>{t.wallHide}</button></li>
+                      ))}
+                    </ol>
+                  ) : <p className="dim" style={{ marginTop: 8 }}>{t.wallNone}</p>;
+                })()}
+                <h2 className="h3" style={{ margin: "24px 0 0" }}>{t.drawTab}</h2>
+                <p className="dim" style={{ margin: "8px 0 0" }}>{t.drawWhy}</p>
                 <div className="seg" role="group" aria-label={t.drawTab} style={{ marginTop: 12 }}>
                   <button aria-pressed={!drawAll} onClick={() => setDrawAll(false)}>{t.drawTonight}</button>
                   <button aria-pressed={drawAll} onClick={() => setDrawAll(true)}>{t.drawSeason}</button>

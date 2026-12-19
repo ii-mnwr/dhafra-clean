@@ -33,8 +33,14 @@ export type Camp = {
   stamps: CampStamp[];
   brought: number; // invited camps whose stamp counted on a real plot
   broughtTest: number; // the same on test plots (shown only on a test-plot card)
-  creditCo?: string; // the stamp that credited the inviter (undo takes the credit back)
+  creditCo?: string; // the stamp that credited the inviter (undo or a crew's "not clean" takes the credit back)
   creditTest?: boolean;
+  // A second, LIMITED token: what a phone gets when it opens the camp by number. It can add this phone's passes
+  // and stamps to the camp (so seasons carry over) and see counts only. Rename, the wall opt-in, the number, the
+  // invite code and removal need the full token (the first phone, or the link the camp sent to its WhatsApp).
+  limToken?: string;
+  // A crew took the name off tonight's wall (rude or someone else's name). The family cannot put it back.
+  wallBlocked?: boolean;
 };
 
 const g = globalThis as unknown as { __mcCamp?: { camps: Map<string, Camp>; keys: Map<string, string>; invites: Map<string, string>; serials: Map<string, number> } };
@@ -75,6 +81,24 @@ export function cleanName(raw: unknown): string {
     .replace(/\s+/g, " ")
     .trim();
   return Array.from(s).slice(0, NAME_MAX).join("").trim();
+}
+
+// A small blocklist for names that may appear on the public wall (Arabic and English basics). Short words match
+// whole words only, so ordinary names that contain them are not refused; long ones match anywhere.
+const BAD_ANY = ["fuck", "shit", "cunt", "nigg", "faggot", "whore", "slut", "bitch", "asshole", "porn", "rapist", "penis", "vagina", "شرموط", "قحب", "منيوك", "منايك", "متناك", "زبي", "طيز", "كسمك", "كس امك", "كسختك", "عرص", "خنيث", "لوطي"];
+const BAD_WORD = ["dick", "cock", "pussy", "fag", "sex", "rape", "nazi", "hitler", "isis", "كس", "زب", "نيك", "انيك", "خول", "داعش", "عاهرة", "عاهره"];
+export function badName(name: string) {
+  const plain = name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u064b-\u065f\u0670\u0640]/g, "") // Arabic vowel marks and tatweel
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[@4]/g, "a").replace(/[1!|]/g, "i").replace(/0/g, "o").replace(/3/g, "e").replace(/\$/g, "s")
+    .replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  const squashed = plain.replace(/[^\p{L}]/gu, "");
+  if (BAD_ANY.some((w) => squashed.includes(w.replace(/[ ]/g, "").replace(/ة/g, "ه")))) return true;
+  const words = plain.split(/[^\p{L}]+/u).filter(Boolean);
+  return words.some((w) => BAD_WORD.some((b) => w === b.replace(/ة/g, "ه") || w === `ال${b}`));
 }
 
 function randCode(n: number) {
@@ -120,13 +144,20 @@ async function setInvite(code: string, id: string | null) {
   else await kv.hdel("mc:invites", code);
 }
 
-// The camp this request speaks for: its id and token, sent as headers (or in a body), else null.
-export async function authCamp(id: unknown, token: unknown): Promise<Camp | null> {
+// The camp this request speaks for (its id and a token, sent as headers or in a body), and whether the token is
+// the full one. A limited token may add stamps; it may not read or change who the camp is.
+export async function authCampFull(id: unknown, token: unknown): Promise<{ camp: Camp; full: boolean } | null> {
   if (typeof id !== "string" || typeof token !== "string" || !token) return null;
   const c = await getCamp(id);
-  return c && c.token === token ? c : null;
+  if (!c) return null;
+  if (c.token === token) return { camp: c, full: true };
+  if (c.limToken && c.limToken === token) return { camp: c, full: false };
+  return null;
 }
-export const campFromReq = (req: Request) => authCamp(req.headers.get("x-camp-id"), req.headers.get("x-camp-token"));
+export async function authCamp(id: unknown, token: unknown): Promise<Camp | null> {
+  return (await authCampFull(id, token))?.camp ?? null;
+}
+export const campFromReq = (req: Request) => authCampFull(req.headers.get("x-camp-id"), req.headers.get("x-camp-token"));
 
 // New camp, or (same number) the camp that number already has. Returns which.
 export async function openCamp(b: { name?: unknown; people?: unknown; show?: unknown; phone?: unknown; from?: unknown }, now: number) {
@@ -135,15 +166,22 @@ export async function openCamp(b: { name?: unknown; people?: unknown; show?: unk
   if (key) {
     const id = await idByKey(key);
     const old = id ? await getCamp(id) : null;
-    if (old) return { camp: old, returning: true };
+    if (old) {
+      // Knowing a number is not owning the camp: this phone gets the limited token only.
+      const camp = old.limToken ? old : { ...old, limToken: newToken() };
+      if (camp !== old) await saveCamp(camp);
+      return { camp, returning: true };
+    }
   }
+  const name = cleanName(b.name);
+  if (name && badName(name)) return { error: "name" as const };
   const people = Math.round(Number(b.people));
   const from = typeof b.from === "string" ? await campByInvite(b.from) : null;
   const camp: Camp = {
     id: newId(),
     token: newToken(),
     ...(key ? { key } : {}),
-    name: cleanName(b.name),
+    name,
     show: b.show === true,
     invite: randCode(8),
     ...(from ? { from: from.invite } : {}),
@@ -162,12 +200,16 @@ export async function openCamp(b: { name?: unknown; people?: unknown; show?: unk
 // Rename, show or hide the name, change the head count, add or remove the number.
 export async function editCamp(c: Camp, b: { name?: unknown; show?: unknown; people?: unknown; phone?: unknown; forgetPhone?: unknown }) {
   const next: Camp = { ...c };
-  if (b.name !== undefined) next.name = cleanName(b.name);
+  if (b.name !== undefined) {
+    next.name = cleanName(b.name);
+    if (next.name && badName(next.name)) return { error: "name" as const };
+  }
   if (typeof b.show === "boolean") next.show = b.show;
   if (b.people !== undefined) {
     const p = Math.round(Number(b.people));
     if (Number.isFinite(p) && p >= 1 && p <= 200) next.people = p;
   }
+  if (b.show === true && c.wallBlocked) next.show = false;
   if (b.forgetPhone === true && next.key) {
     await setKey(next.key, null);
     delete next.key;
@@ -212,14 +254,36 @@ export async function recordStamp(camp: Camp, co: Checkout, inAt: number | undef
   const counted = !!co.serial;
   const st: CampStamp = { co: co.id, plot: co.plot, t: co.t, ...(inAt ? { inAt } : {}), ...(people ? { people } : {}), ...(co.serial ? { serial: co.serial } : {}), counted, test, ...(co.reward ? { reward: co.reward } : {}) };
   const next: Camp = { ...camp, stamps: [st, ...camp.stamps.filter((s) => s.co !== co.id)].slice(0, 80) };
-  if (counted && next.from && !next.creditCo) {
-    const inviter = await campByInvite(next.from);
-    if (inviter && inviter.id !== camp.id) {
-      await saveCamp(test ? { ...inviter, broughtTest: inviter.broughtTest + 1 } : { ...inviter, brought: inviter.brought + 1 });
-      next.creditCo = co.id;
-      next.creditTest = test;
-    }
-  }
+  if (counted) await giveCredit(next, co.id, test);
+  await saveCamp(next);
+}
+
+async function giveCredit(c: Camp, co: string, test: boolean) {
+  if (!c.from || c.creditCo) return;
+  const inviter = await campByInvite(c.from);
+  if (!inviter || inviter.id === c.id) return;
+  await saveCamp(test ? { ...inviter, broughtTest: inviter.broughtTest + 1 } : { ...inviter, brought: inviter.brought + 1 });
+  c.creditCo = co;
+  c.creditTest = test;
+}
+async function takeCredit(c: Camp) {
+  if (!c.creditCo || !c.from) return;
+  const inviter = await campByInvite(c.from);
+  if (inviter) await saveCamp(c.creditTest ? { ...inviter, broughtTest: Math.max(0, inviter.broughtTest - 1) } : { ...inviter, brought: Math.max(0, inviter.brought - 1) });
+  delete c.creditCo;
+  delete c.creditTest;
+}
+
+// A crew's check on a stamp: "not clean" takes back the invite credit that stamp gave; a check taken back, or
+// changed to clean, gives it again if the camp has no other credit.
+export async function crewCheckChanged(co: Checkout, flagged: boolean) {
+  if (!co.campId) return;
+  const camp = await getCamp(co.campId);
+  if (!camp) return;
+  const next: Camp = { ...camp };
+  if (flagged && camp.creditCo === co.id) await takeCredit(next);
+  else if (!flagged && co.serial && !camp.creditCo && camp.stamps.some((s) => s.co === co.id && s.counted)) await giveCredit(next, co.id, isDemo(co.plot));
+  else return;
   await saveCamp(next);
 }
 
@@ -229,12 +293,7 @@ export async function unrecordStamp(co: Checkout) {
   const camp = await getCamp(co.campId);
   if (!camp) return;
   const next: Camp = { ...camp, stamps: camp.stamps.filter((s) => s.co !== co.id) };
-  if (camp.creditCo === co.id && camp.from) {
-    const inviter = await campByInvite(camp.from);
-    if (inviter) await saveCamp(camp.creditTest ? { ...inviter, broughtTest: Math.max(0, inviter.broughtTest - 1) } : { ...inviter, brought: Math.max(0, inviter.brought - 1) });
-    delete next.creditCo;
-    delete next.creditTest;
-  }
+  if (camp.creditCo === co.id) await takeCredit(next);
   await saveCamp(next);
 }
 
@@ -255,11 +314,31 @@ export function seasonsOf(stamps: CampStamp[]) {
   return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([season, nights]) => ({ season, nights }));
 }
 
+// What a phone with the limited token sees: counts only. No name, no plots or times, no invite code, no reward codes.
+export async function limitedView(c: Camp) {
+  const counted = await countedStamps(c);
+  return {
+    id: c.id,
+    limited: true,
+    name: "",
+    show: false,
+    invite: "",
+    hasPhone: !!c.key,
+    brought: c.brought,
+    broughtTest: c.broughtTest,
+    seasons: seasonsOf(counted.filter((s) => !s.test)),
+    seasonsTest: seasonsOf(counted),
+    stamps: [],
+  };
+}
+
 // What the camp's own phone sees.
 export async function ownView(c: Camp) {
   const counted = await countedStamps(c);
   const ok = new Set(counted.map((s) => s.co));
   return {
+    limited: false,
+    wallBlocked: !!c.wallBlocked,
     id: c.id,
     name: c.name,
     show: c.show,

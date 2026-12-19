@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fill, useI18n } from "@/lib/i18n";
-import { deleteCamp, editCamp, refreshCamp, useCamp } from "@/lib/camp-client";
+import { deleteCamp, editCamp, forgetCampHere, refreshCamp, useCamp } from "@/lib/camp-client";
+import { fmtNum } from "@/lib/fmt";
 
 // The camp on My passes: what it is called, whether its name may show on tonight's wall, and whether a number
 // remembers it. Everything can be changed or taken back: rename, hide the name, add or remove the number, or
 // remove the camp from this phone and the server.
 export function CampBox() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const camp = useCamp();
   const [edit, setEdit] = useState<"name" | "phone" | null>(null);
   const [name, setName] = useState("");
@@ -20,6 +21,17 @@ export function CampBox() {
     fetch("/api/config", { cache: "no-store" }).then((r) => r.json()).then((d) => setPhoneOn(!!d.phone)).catch(() => {});
   }, []);
   if (!camp) return null;
+  if (camp.limited) {
+    const n = camp.seasons.length;
+    return (
+      <section className="campbox" aria-labelledby="campk" data-campbox data-limited>
+        <h2 id="campk">{t.campK}</h2>
+        <p className="nm">{n === 0 ? t.cleanSeasons0 : n === 1 ? t.cleanSeasons1 : fill(t.cleanSeasonsN, { n: fmtNum(n, lang) })}</p>
+        <p className="dim" style={{ margin: "4px 0 0", fontSize: 14 }}>{t.limitedNote}</p>
+        <div className="acts"><button className="lnk dim" onClick={() => { if (confirm(t.forgetHere + "?")) forgetCampHere(); }}>{t.forgetHere}</button></div>
+      </section>
+    );
+  }
 
   async function run(f: () => Promise<{ ok: boolean; why?: string } | boolean>, ok: string) {
     setBusy(true);
@@ -29,7 +41,7 @@ export function CampBox() {
     const good = typeof r === "boolean" ? r : r.ok;
     const why = typeof r === "boolean" ? "" : r.why;
     if (good) { setEdit(null); setMsg(ok); }
-    else setMsg(why === "phone" ? t.phoneBad : why === "taken" ? t.phoneTaken : t.failed);
+    else setMsg(why === "phone" ? t.phoneBad : why === "taken" ? t.phoneTaken : why === "name" ? t.nameBlocked : t.failed);
   }
 
   return (
@@ -44,6 +56,7 @@ export function CampBox() {
         <p className="nm"><bdi>{camp.name || "—"}</bdi></p>
       )}
       <p className="dim" style={{ margin: "4px 0 0", fontSize: 14 }}>{camp.hasPhone ? t.campPhone : t.campLocal}</p>
+      {camp.wallBlocked && <p className="dim" style={{ margin: "4px 0 0", fontSize: 14 }}>{t.wallBlockedNote}</p>}
       <label className="optin" style={{ marginTop: 12 }}>
         <input type="checkbox" checked={camp.show} disabled={busy} onChange={(e) => void run(() => editCamp({ show: e.target.checked }), t.campSaved)} />
         <span>{t.qShow}<small>{t.qShowHint}</small></span>

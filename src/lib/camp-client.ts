@@ -20,6 +20,8 @@ export type MyCamp = {
   seasons: { season: number; nights: number }[];
   seasonsTest: { season: number; nights: number }[];
   stamps: CampStamp[];
+  limited?: boolean; // opened by number on this phone: adds stamps, sees counts only
+  wallBlocked?: boolean;
 };
 type Server = Omit<MyCamp, "token">;
 
@@ -70,12 +72,13 @@ export function readFrom() {
   try { return localStorage.getItem(FROM) ?? undefined; } catch { return undefined; }
 }
 
-export type CampError = "phone" | "taken" | "offline" | "refused";
+export type CampError = "phone" | "taken" | "name" | "limited" | "offline" | "refused";
+const why = (e: unknown, status: number): CampError => (e === "phone" || e === "taken" || e === "name" || e === "limited" ? e : status >= 500 ? "offline" : "refused");
 export async function openCamp(b: { name?: string; people?: number; show?: boolean; phone?: string }): Promise<{ ok: true; camp: MyCamp; returning: boolean } | { ok: false; why: CampError }> {
   const r = await fetch("/api/camps", { method: "POST", headers: headers(), body: JSON.stringify({ ...b, from: readFrom() }) }).catch(() => null);
   if (!r) return { ok: false, why: "offline" };
   const d = await r.json().catch(() => null);
-  if (!r.ok || !d?.camp) return { ok: false, why: d?.error === "phone" ? "phone" : r.status >= 500 ? "offline" : "refused" };
+  if (!r.ok || !d?.camp) return { ok: false, why: why(d?.error, r.status) };
   const camp: MyCamp = { ...(d.camp as Server), token: d.token };
   writeCamp(camp);
   try { localStorage.removeItem(FROM); } catch {}
@@ -85,10 +88,11 @@ export async function openCamp(b: { name?: string; people?: number; show?: boole
 export async function editCamp(b: { name?: string; show?: boolean; people?: number; phone?: string; forgetPhone?: boolean }): Promise<{ ok: true; camp: MyCamp } | { ok: false; why: CampError }> {
   const c = readCamp();
   if (!c) return { ok: false, why: "refused" };
+  if (c.limited) return { ok: false, why: "limited" };
   const r = await fetch("/api/camps", { method: "PATCH", headers: headers(c), body: JSON.stringify(b) }).catch(() => null);
   if (!r) return { ok: false, why: "offline" };
   const d = await r.json().catch(() => null);
-  if (!r.ok || !d?.camp) return { ok: false, why: d?.error === "phone" ? "phone" : d?.error === "taken" ? "taken" : "refused" };
+  if (!r.ok || !d?.camp) return { ok: false, why: why(d?.error, r.status) };
   const camp: MyCamp = { ...(d.camp as Server), token: c.token };
   writeCamp(camp);
   return { ok: true, camp };
@@ -106,6 +110,11 @@ export async function refreshCamp() {
   const camp: MyCamp = { ...(d.camp as Server), token: c.token };
   writeCamp(camp);
   return camp;
+}
+
+// Forget the camp on this phone only (a phone with the limited token cannot remove the camp itself).
+export function forgetCampHere() {
+  writeCamp(null);
 }
 
 export async function deleteCamp() {

@@ -20,7 +20,7 @@ import { hapticOnContact } from "@/lib/motion";
 import { Tilt } from "@/components/v4/Tilt";
 import { TracksMap } from "@/components/v4/TracksMap";
 import { safePlot } from "@/lib/time";
-import { campAuth, campName, refreshCamp, downloadIcs, editCamp, leaveTime, openCamp, passLink, readCamp, useCamp, waLink, type MyCamp } from "@/lib/camp-client";
+import { campAuth, refreshCamp, downloadIcs, editCamp, leaveTime, openCamp, passLink, readCamp, useCamp, waLink } from "@/lib/camp-client";
 import { fmtEntries, fmtParty } from "@/lib/fmt";
 import { isDemo } from "@/lib/areas";
 
@@ -182,7 +182,6 @@ export default function PlotPage() {
     serial: pass?.serial,
     test: isDemo(plot),
   };
-  const nameOf = (c: MyCamp | null) => campName(c, plot!, t.campDefault);
 
   // One tap: the camp (made now if this phone has none, nameless until they say) and the check-in.
   async function checkIn() {
@@ -213,7 +212,8 @@ export default function PlotPage() {
     setPass(p);
     // Then the conversation, only what this camp has not told us yet; every question can be skipped.
     const q: Ask[] = [];
-    if (fresh || !c?.name) q.push("name");
+    // A camp this phone opened by number (limited) cannot be renamed here; the count is still asked.
+    if ((fresh || !c?.name) && !c?.limited) q.push("name");
     if (!ppl) q.push("people");
     if (c && !c.hasPhone && cfg?.phone) q.push("phone");
     setNameIn(c?.name ?? "");
@@ -238,9 +238,10 @@ export default function PlotPage() {
     try {
       if (kind === "name") {
         const r = await editCamp({ name: nameIn, show: showIn });
+        if (!r.ok && r.why === "name") return setAskErr(t.nameBlocked);
         if (!r.ok && r.why === "offline") return setAskErr(t.failed);
       } else if (kind === "people") {
-        await editCamp({ people });
+        if (!readCamp()?.limited) await editCamp({ people });
         const cur = pass && getPass(pass.id);
         if (cur) {
           if (cur.checkinId && cur.checkinToken)
@@ -261,9 +262,9 @@ export default function PlotPage() {
           if (!back.ok) return setAskErr(back.why === "phone" ? t.phoneBad : t.failed);
           if (temp && temp.id !== back.camp.id && !temp.stamps.length)
             await fetch("/api/camps", { method: "DELETE", headers: { "x-camp-id": temp.id, "x-camp-token": temp.token } }).catch(() => null);
-          // A name typed just now wins over an empty remembered one.
-          if (!back.camp.name && temp?.name) await editCamp({ name: temp.name, show: temp.show });
-          setWelcome(fill(t.readyBack, { name: back.camp.name || temp?.name || nameOf(null) }));
+          // Knowing the number gives this phone the limited token: counts only, no name. Said plainly.
+          const n = back.camp.seasons.length;
+          setWelcome(fill(t.welcomeLimited, { n: n === 0 ? t.cleanSeasons0 : n === 1 ? t.cleanSeasons1 : fill(t.cleanSeasonsN, { n: fmtNum(n, lang) }) }));
         } else if (!r.ok) return setAskErr(t.failed);
       }
       nextAsk();

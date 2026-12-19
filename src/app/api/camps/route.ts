@@ -1,4 +1,4 @@
-import { campFromReq, deleteCamp, editCamp, nowOf, openCamp, ownView } from "@/lib/camp";
+import { campFromReq, deleteCamp, editCamp, limitedView, nowOf, openCamp, ownView } from "@/lib/camp";
 import { tooMany } from "@/lib/guard";
 
 const nostore = { "cache-control": "no-store" };
@@ -18,20 +18,25 @@ export async function POST(req: Request) {
   if (b.phone != null && (typeof b.phone !== "string" || b.phone.length > 40)) return bad("phone");
   const r = await openCamp(b, nowOf(req));
   if ("error" in r) return bad(r.error!);
-  return Response.json({ camp: await ownView(r.camp), token: r.camp.token, returning: r.returning }, { status: r.returning ? 200 : 201, headers: nostore });
+  // A camp found by its number answers with the limited token and counts only (see lib/camp.ts).
+  if (r.returning) return Response.json({ camp: await limitedView(r.camp), token: r.camp.limToken, returning: true, limited: true }, { status: 200, headers: nostore });
+  return Response.json({ camp: await ownView(r.camp), token: r.camp.token, returning: false }, { status: 201, headers: nostore });
 }
 
 export async function GET(req: Request) {
-  const c = await campFromReq(req);
-  if (!c) return bad("camp", 404);
-  return Response.json({ camp: await ownView(c) }, { headers: nostore });
+  const a = await campFromReq(req);
+  if (!a) return bad("camp", 404);
+  return Response.json({ camp: a.full ? await ownView(a.camp) : await limitedView(a.camp) }, { headers: nostore });
 }
 
 export async function PATCH(req: Request) {
   const limited = await tooMany(req, "campedit", 30, 600);
   if (limited) return limited;
-  const c = await campFromReq(req);
-  if (!c) return bad("camp", 404);
+  const a = await campFromReq(req);
+  if (!a) return bad("camp", 404);
+  // Changing who the camp is needs the full token.
+  if (!a.full) return bad("limited", 403);
+  const c = a.camp;
   const b = await req.json().catch(() => null);
   if (!b || typeof b !== "object") return bad("body");
   if (typeof b.name === "string" && b.name.length > 200) return bad("name");
@@ -43,8 +48,9 @@ export async function PATCH(req: Request) {
 
 // The family removes its camp: the name, the number's key and the invite code leave the server.
 export async function DELETE(req: Request) {
-  const c = await campFromReq(req);
-  if (!c) return bad("camp", 404);
-  await deleteCamp(c);
+  const a = await campFromReq(req);
+  if (!a) return bad("camp", 404);
+  if (!a.full) return bad("limited", 403);
+  await deleteCamp(a.camp);
   return Response.json({ ok: true }, { headers: nostore });
 }

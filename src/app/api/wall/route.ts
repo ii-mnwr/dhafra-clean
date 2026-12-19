@@ -1,4 +1,5 @@
-import { getCamp, nightOf, nowOf } from "@/lib/camp";
+import { getCamp, nightOf, nowOf, saveCamp } from "@/lib/camp";
+import { crewMay, crewOnly, crewRole, notYours } from "@/lib/guard";
 import { listCheckouts, listChecks } from "@/lib/store";
 import { areaOf, isDemo, FALLBACK_AREA } from "@/lib/areas";
 
@@ -9,6 +10,8 @@ import { areaOf, isDemo, FALLBACK_AREA } from "@/lib/areas";
 const MAX = 30;
 export async function GET(req: Request) {
   const now = nowOf(req);
+  // Crews (and judges, for test plots) get each named entry's stamp id, so they can take a name off the wall.
+  const role = req.headers.get("x-crew-code") ? await crewRole(req) : null;
   const night = nightOf(now);
   const [cos, checks] = await Promise.all([listCheckouts(), listChecks()]);
   const flagged = new Set(checks.filter((k) => !k.clean).map((k) => k.checkoutId));
@@ -19,17 +22,17 @@ export async function GET(req: Request) {
     if (!id) return null;
     if (!names.has(id)) {
       const c = await getCamp(id);
-      names.set(id, c?.show && c.name ? c.name : null);
+      names.set(id, c?.show && c.name && !c.wallBlocked ? c.name : null);
     }
     return names.get(id) ?? null;
   }
   async function list(rows: typeof counted) {
-    const out: { name: string; en: string; ar: string; t: number }[] = [];
+    const out: { name: string; en: string; ar: string; t: number; id?: string }[] = [];
     let unnamed = 0;
     for (const c of rows) {
       const name = await nameOf(c.campId);
       const a = areaOf(c.plot) ?? FALLBACK_AREA;
-      if (name && out.length < MAX) out.push({ name, en: a.en, ar: a.ar, t: c.t });
+      if (name && out.length < MAX) out.push({ name, en: a.en, ar: a.ar, t: c.t, ...(crewMay(role, c.plot) ? { id: c.id } : {}) });
       else unnamed++;
     }
     return { named: out, unnamed, total: rows.length };
@@ -56,4 +59,20 @@ export async function GET(req: Request) {
     },
     { headers: { "cache-control": "no-store" } },
   );
+}
+
+// Crew only: take a camp's name off the wall (rude, or someone else's name), or put it back. It hides the camp's
+// name from every wall from now on; the family cannot turn it back on. Judges may do this for test plots only.
+export async function POST(req: Request) {
+  const role = await crewRole(req);
+  if (!role) return crewOnly();
+  const b = await req.json().catch(() => null);
+  const id = typeof b?.id === "string" ? b.id : "";
+  const co = id ? (await listCheckouts()).find((c) => c.id === id) : null;
+  if (!co) return Response.json({ error: "missing" }, { status: 404 });
+  if (!crewMay(role, co.plot)) return notYours();
+  const camp = co.campId ? await getCamp(co.campId) : null;
+  if (!camp) return Response.json({ error: "missing" }, { status: 404 });
+  await saveCamp({ ...camp, wallBlocked: b?.hide !== false });
+  return Response.json({ ok: true, hidden: b?.hide !== false }, { headers: { "cache-control": "no-store" } });
 }

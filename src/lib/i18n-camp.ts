@@ -109,6 +109,17 @@ export const campEn = {
   drawSeason: "Season so far",
   drawEntries: "{n} entries",
   partyUnknown: "head count not given",
+  welcomeLimited: "Welcome back: {n}. To change your camp's name, open the link you sent to your WhatsApp.",
+  cleanSeasonsN: "{n} clean seasons",
+  cleanSeasons1: "1 clean season",
+  cleanSeasons0: "no clean season yet",
+  limitedNote: "This phone found your camp by its number, so it adds your stamps and shows counts only. To change the name, the wall, the number or to remove the camp, open the link you sent to your WhatsApp, or use the first phone.",
+  forgetHere: "Remove the camp from this phone",
+  nameBlocked: "Please choose another name. It shows on the public wall.",
+  wallBlockedNote: "A crew took your camp's name off the wall.",
+  wallH: "Names on tonight's wall",
+  wallHide: "Hide from wall",
+  wallNone: "No names on the wall tonight.",
 };
 
 export const campAr: typeof campEn = {
@@ -209,4 +220,15 @@ export const campAr: typeof campEn = {
   drawSeason: "الموسم حتى الآن",
   drawEntries: "{n} فرص",
   partyUnknown: "العدد غير مذكور",
+  welcomeLimited: "أهلاً بعودتكم: {n}. لتغيير اسم مخيّمكم، افتحوا الرابط الذي أرسلتموه إلى واتسابكم.",
+  cleanSeasonsN: "{n} مواسم نظيفة",
+  cleanSeasons1: "موسم نظيف واحد",
+  cleanSeasons0: "لا موسم نظيفاً بعد",
+  limitedNote: "وجد هذا الهاتف مخيّمكم برقمه، فهو يضيف أختامكم ويعرض الأعداد فقط. لتغيير الاسم أو قائمة الليلة أو الرقم أو لحذف المخيّم، افتحوا الرابط الذي أرسلتموه إلى واتسابكم، أو استخدموا الهاتف الأول.",
+  forgetHere: "احذف المخيّم من هذا الهاتف",
+  nameBlocked: "اختاروا اسماً آخر من فضلكم. يظهر الاسم في القائمة العامة.",
+  wallBlockedNote: "أزال فريق النظافة اسم مخيّمكم من القائمة.",
+  wallH: "الأسماء في قائمة الليلة",
+  wallHide: "أخفِ من القائمة",
+  wallNone: "لا أسماء في قائمة الليلة.",
 };

@@ -21,7 +21,7 @@ import { Tilt } from "@/components/v4/Tilt";
 import { TracksMap } from "@/components/v4/TracksMap";
 import { safePlot } from "@/lib/time";
 import { campAuth, campName, refreshCamp, downloadIcs, editCamp, leaveTime, openCamp, passLink, readCamp, useCamp, waLink, type MyCamp } from "@/lib/camp-client";
-import { fmtParty } from "@/lib/fmt";
+import { fmtEntries, fmtParty } from "@/lib/fmt";
 import { isDemo } from "@/lib/areas";
 
 type Mode = "loading" | "arrive" | "ask" | "arrived" | "leave" | "stamped" | "done";
@@ -41,9 +41,9 @@ function Reward({ code, brought }: { code?: string; brought: number }) {
   return (
     <div className="reward" role="note">
       <p className="rk">{t.rewardK}</p>
-      <p className="rl">{t.rewardLine}</p>
+      <p className="rwl">{t.rewardLine}</p>
       <p className="rc" dir="ltr">{code}</p>
-      <p className="re">{fill(t.rewardEntries, { n: fmtNum(1 + brought, lang) })}</p>
+      <p className="re">{fill(t.rewardEntries, { n: fmtEntries(1 + brought, lang) })}</p>
     </div>
   );
 }

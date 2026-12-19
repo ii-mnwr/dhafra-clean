@@ -9,7 +9,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { getLocation, usePoll, type Checkin, type Checkout, type Pin } from "@/lib/api";
 import { HOUR, needsCrew, resolveCheckins } from "@/lib/season";
 import { ROUTE_HOURS } from "@/lib/constants";
-import { fmtAgo, fmtBags, fmtDay, fmtNum, fmtParty, fmtTime, sep } from "@/lib/fmt";
+import { fmtAgo, fmtBags, fmtDay, fmtEntries, fmtNum, fmtParty, fmtTime, sep } from "@/lib/fmt";
 import type { MapPin, MapPlot } from "@/components/CrewMap";
 
 // Crews see their own check next to each visit (GET /api/checkouts with the crew code).
@@ -333,10 +333,10 @@ export default function Crew() {
                   <p className="dim" style={{ marginTop: 16 }}>{t.drawEmpty}</p>
                 ) : (
                   <>
-                    <p style={{ margin: "16px 0 0", fontWeight: 650 }}>{fill(t.drawEntries, { n: fmtNum(draw.data.entries, lang) })}</p>
+                    <p style={{ margin: "16px 0 0", fontWeight: 650 }}>{fmtEntries(draw.data.entries, lang)}</p>
                     <ol className="drawlist" data-draw>
                       {draw.data.draw.map((r) => (
-                        <li key={r.code}><span className="mono" dir="ltr">{r.code}</span><span>{fill(t.drawEntries, { n: fmtNum(r.entries, lang) })}</span></li>
+                        <li key={r.code}><span className="mono" dir="ltr">{r.code}</span><span>{fmtEntries(r.entries, lang)}</span></li>
                       ))}
                     </ol>
                   </>

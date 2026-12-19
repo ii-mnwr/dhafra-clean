@@ -87,7 +87,7 @@ export const campEn = {
   rewardK: "Pilot reward",
   rewardLine: "Prize confirmed with the festival before launch.",
   rewardCode: "Your draw code",
-  rewardEntries: "{n} entries: one for this clean stamp, one for each camp you bring.",
+  rewardEntries: "{n}: one for this clean stamp, one more for each camp you bring.",
   // the camp on My passes
   campK: "Your camp",
   campLocal: "Kept on this phone only.",
@@ -189,7 +189,7 @@ export const campAr: typeof campEn = {
   rewardK: "جائزة تجريبية",
   rewardLine: "تُؤكَّد الجائزة مع المهرجان قبل الإطلاق.",
   rewardCode: "رمز السحب الخاص بكم",
-  rewardEntries: "{n} فرص: واحدة لهذا الختم النظيف، وواحدة لكل مخيّم تدعونه.",
+  rewardEntries: "{n}: واحدة لهذا الختم النظيف، وواحدة أخرى لكل مخيّم تدعونه.",
   campK: "مخيّمكم",
   campLocal: "محفوظ على هذا الهاتف فقط.",
   campPhone: "محفوظ برقمكم (مشفّراً، لا يظهر أبداً).",

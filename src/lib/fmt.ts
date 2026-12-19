@@ -63,3 +63,16 @@ export function fmtDayWord(t: number, l: Lang, now = Date.now()) {
   if (d < 7) return fmtWeekday(t, l);
   return new Intl.DateTimeFormat(loc(l), { timeZone: TZ, month: "long" }).format(t);
 }
+
+// "19 Dec" / "١٩ ديسمبر": a short date for tight places (the share card's fact row).
+export function fmtDateShort(t: number, l: Lang) {
+  return new Intl.DateTimeFormat(loc(l), { timeZone: TZ, day: "numeric", month: "short" }).format(t);
+}
+
+// Draw entries for the pilot reward. Arabic: one, the dual, 3–10, then 11 and up.
+export function fmtEntries(n: number, l: Lang) {
+  if (l === "en") return n === 1 ? "1 entry" : `${n} entries`;
+  if (n === 1) return "فرصة واحدة";
+  if (n === 2) return "فرصتان";
+  return n <= 10 ? `${fmtNum(n, "ar")} فرص` : `${fmtNum(n, "ar")} فرصة`;
+}

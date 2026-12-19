@@ -1,6 +1,6 @@
 "use client";
 import { forwardRef, useLayoutEffect, useRef } from "react";
-import { fmtDate, fmtNum, type Lang } from "@/lib/fmt";
+import { fmtDate, fmtDateShort, fmtNum, type Lang } from "@/lib/fmt";
 import { DICTS, fill } from "@/lib/i18n";
 import { DUNE } from "@/lib/dune";
 import { SaduBand, WeaveRow, WOOL } from "./Weave";
@@ -133,7 +133,7 @@ export const CampCard = forwardRef<SVGSVGElement, { d: CardData; lang: Lang; for
   const facts: [string, string][] = [
     [t.cardNights, n(d.nights)],
     ...(d.people ? [[t.cardPeople, n(d.people)] as [string, string]] : []),
-    [t.cardDate, fmtDate(d.t, lang)],
+    [t.cardDate, d.people && d.brought ? fmtDateShort(d.t, lang) : fmtDate(d.t, lang)],
     ...(d.brought ? [[t.cardBrought, n(d.brought)] as [string, string]] : []),
   ];
   // The sadu: one row per clean season, as long as its clean nights; a camel-hair thread per camp brought.
